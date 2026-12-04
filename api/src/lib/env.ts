@@ -6,12 +6,20 @@ export interface RuntimeEnv {
   RESEND_API_KEY?: string
   EMAIL_FROM?: string
   JWT_SECRET?: string
+  /** @deprecated Utilize JWT_SECRET para tokens emitidos pelo BFF. */
   SUPABASE_JWT_SECRET?: string
   SUPABASE_URL?: string
+  SUPABASE_PUBLISHABLE_KEY?: string
+  SUPABASE_SECRET_KEY?: string
+  /** @deprecated Utilize SUPABASE_PUBLISHABLE_KEY. */
   SUPABASE_ANON_KEY?: string
+  /** @deprecated Utilize SUPABASE_SECRET_KEY. */
   SUPABASE_SERVICE_ROLE_KEY?: string
-  VITE_SUPABASE_URL?: string
-  VITE_SUPABASE_PUBLISHABLE_KEY?: string
+  AI_ENCRYPTION_KEY?: string
+  GEMINI_API_KEY?: string
+  VAPID_PUBLIC_KEY?: string
+  VAPID_PRIVATE_KEY?: string
+  VAPID_SUBJECT?: string
   ENVIRONMENT?: string
   NODE_ENV?: string
   PLUGGY_CLIENT_ID?: string

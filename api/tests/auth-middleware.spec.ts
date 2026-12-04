@@ -80,4 +80,32 @@ describe('Auth Middleware (Hono & JWT)', () => {
     expect(body.userId).toBe('a1b2c3d4-e5f6-7890-1234-567890abcdef')
     expect(body.user.email).toBe('leozizz@dinheirizz.com')
   })
+
+  it('deve priorizar JWT_SECRET sobre SUPABASE_JWT_SECRET quando ambos estiverem presentes', async () => {
+    const primarySecret = 'primary-bff-jwt-secret-key-minimum-32-chars'
+    const tokenWithPrimary = await sign(
+      {
+        sub: 'user-primary-jwt',
+        email: 'primary@dinheirizz.com',
+        exp: Math.floor(Date.now() / 1000) + 3600
+      },
+      primarySecret,
+      'HS256'
+    )
+
+    const res = await testApp.request(
+      '/protected/me',
+      {
+        headers: { Authorization: `Bearer ${tokenWithPrimary}` }
+      },
+      {
+        JWT_SECRET: primarySecret,
+        SUPABASE_JWT_SECRET: TEST_JWT_SECRET
+      }
+    )
+
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.userId).toBe('user-primary-jwt')
+  })
 })

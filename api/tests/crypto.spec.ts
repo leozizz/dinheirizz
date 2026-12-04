@@ -4,6 +4,7 @@ import {
   decryptApiKey,
   maskApiKey
 } from '../src/services/crypto'
+import { runWithRuntimeEnv } from '../src/lib/env'
 
 describe('Serviço de Criptografia Edge-Native (WebCrypto + PBKDF2) (TDD)', () => {
   const sampleApiKey = 'AIzaSyB3_example_secret_key_1234567890'
@@ -59,5 +60,44 @@ describe('Serviço de Criptografia Edge-Native (WebCrypto + PBKDF2) (TDD)', () =
 
     expect(maskApiKey('12345')).toBe('***45')
     expect(maskApiKey('')).toBe('')
+  })
+
+  it('deve falhar em produção quando AI_ENCRYPTION_KEY estiver ausente', async () => {
+    const prevKey = process.env.AI_ENCRYPTION_KEY
+    delete process.env.AI_ENCRYPTION_KEY
+
+    try {
+      await runWithRuntimeEnv({ ENVIRONMENT: 'production' }, async () => {
+        await expect(encryptApiKey(sampleApiKey)).rejects.toThrow(/AI_ENCRYPTION_KEY/i)
+        await expect(decryptApiKey('aa:bb:cc')).rejects.toThrow(/AI_ENCRYPTION_KEY/i)
+      })
+    } finally {
+      if (prevKey !== undefined) {
+        process.env.AI_ENCRYPTION_KEY = prevKey
+      }
+    }
+  })
+
+  it('deve falhar em produção quando AI_ENCRYPTION_KEY tiver menos de 32 caracteres', async () => {
+    await runWithRuntimeEnv(
+      { ENVIRONMENT: 'production', AI_ENCRYPTION_KEY: 'short-secret-key-under-32' },
+      async () => {
+        await expect(encryptApiKey(sampleApiKey)).rejects.toThrow(/32/)
+        await expect(decryptApiKey('aa:bb:cc')).rejects.toThrow(/32/)
+      }
+    )
+  })
+
+  it('deve ler AI_ENCRYPTION_KEY dinamicamente via runWithRuntimeEnv em produção', async () => {
+    const prodKey = 'prod-cloudflare-binding-ai-encryption-key-32chars!'
+    await runWithRuntimeEnv(
+      { ENVIRONMENT: 'production', AI_ENCRYPTION_KEY: prodKey },
+      async () => {
+        const encrypted = await encryptApiKey(sampleApiKey)
+        const decrypted = await decryptApiKey(encrypted)
+        expect(decrypted).toBe(sampleApiKey)
+        expect(await decryptApiKey(encrypted, prodKey)).toBe(sampleApiKey)
+      }
+    )
   })
 })

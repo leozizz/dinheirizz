@@ -49,22 +49,24 @@ No **Supabase Dashboard > Project Settings**:
 1. **Database > Connection string (URI):**
    - Selecione **Transaction Pooler** (porta `6543`) e adicione `?sslmode=require` ao final.
    - Salve em `DATABASE_URL` (Secret na Cloudflare).
-2. **API > Project URL e Keys:**
+2. **API > Project URL e API Keys:**
    - `SUPABASE_URL`: URL do projeto (`https://<ref>.supabase.co`).
-   - `SUPABASE_ANON_KEY`: Chave `anon` / `public`.
-   - `SUPABASE_SERVICE_ROLE_KEY`: Chave `service_role` (**Secret obrigatório** — usada pelo BFF em `/api/v1/auth/signup` e `/api/v1/auth/reset-password` via `/auth/v1/admin/users` para que o cadastro use exclusivamente o OTP do Resend).
-   - `SUPABASE_JWT_SECRET`: Campo **JWT Secret** (**Secret obrigatório** — valida tokens Bearer em todas as rotas protegidas).
+   - `SUPABASE_PUBLISHABLE_KEY`: Chave pública moderna (`sb_publishable_...`; fallback legado: `SUPABASE_ANON_KEY`).
+   - `SUPABASE_SECRET_KEY`: Chave secreta moderna (`sb_secret_...`, **Secret obrigatório** — usada pelo BFF em `/api/v1/auth/signup` e `/api/v1/auth/reset-password` via `/auth/v1/admin/users` para que o cadastro use exclusivamente o OTP do Resend; fallback legado: `SUPABASE_SERVICE_ROLE_KEY`).
+   - `JWT_SECRET`: Segredo canônico de 32+ caracteres do BFF (**Secret obrigatório** — assina e valida tokens `HS256` em todas as rotas protegidas; fallback legado: `SUPABASE_JWT_SECRET`).
+
+> [!NOTE]
+> **Nota Arquitetural (`SUPABASE_JWKS_URL`):** O BFF emite seus próprios tokens `HS256` assinados com `JWT_SECRET`. Caso no futuro o Dinheirizz passe a validar tokens emitidos diretamente pelo Supabase Auth (assimétricos `ES256`/`RS256`), recomenda-se adotar `SUPABASE_JWKS_URL` (`https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`) eliminando a dependência de segredo compartilhado.
 
 ### Sincronização do Banco de Dados (13 Migrações)
-> [!WARNING]
-> O arquivo `drizzle/meta/_journal.json` lista apenas as migrações `0000` a `0008_amusing_hannibal_king`. As migrações `0008_subscription_ignores.sql`, `0009_financial_profiles_and_goals.sql`, `0010_open_finance.sql` e `0011_personal_api_tokens.sql` **não** são executadas por `pnpm db:migrate`.
-
-Para garantir que todas as 20 tabelas existam no Supabase:
+Todas as 13 migrações (`0000_lively_mystique` até `0011_personal_api_tokens`) estão registradas em `drizzle/meta/_journal.json`:
 ```bash
-# Opção 1: Sincronizar schema diretamente via Drizzle Kit
-pnpm db:push
+# Aplicar todas as migrações pendentes via Drizzle Kit
+pnpm db:migrate
+
+# Verificar as 20 tabelas do schema
+pnpm db:status
 ```
-Ou execute manualmente os 4 arquivos SQL pendentes (`0008_subscription_ignores.sql` até `0011_personal_api_tokens.sql`) no **SQL Editor** do Supabase.
 
 ---
 
@@ -97,7 +99,7 @@ O Dinheirizz suporta **BYOK (Bring Your Own Key)** para o Copiloto Financeiro, O
 
 As notificações proativas de contas a vencer e orçamento (`api/src/services/webPush.ts`) utilizam a Web Push API com assinatura **VAPID (ECDSA P-256)**.
 
-Se `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` não estiverem configuradas na Cloudflare, o Worker gera um par de chaves efêmero em memória a cada cold start, invalidando todas as assinaturas já registradas pelos navegadores.
+Em produção (`ENVIRONMENT=production`), `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` são obrigatórias — sua ausência ou falha de importação lança erro explícito. Em desenvolvimento local/testes, um par efêmero é gerado em memória caso estejam ausentes.
 
 ### Como gerar chaves VAPID compatíveis com WebCrypto (`raw` + `pkcs8` Base64URL)
 Execute o comando abaixo localmente com Node.js 20+:

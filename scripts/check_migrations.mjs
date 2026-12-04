@@ -54,15 +54,25 @@ const check = async () => {
 
     const expectedTables = [
       'users',
+      'financial_profiles',
+      'savings_goals',
       'accounts',
       'categories',
+      'credit_cards',
       'transactions',
-      'transfers',
+      'invoices',
       'pix_keys',
       'insights',
       'user_ai_settings',
       'budgets',
-      'verification_tokens'
+      'verification_tokens',
+      'push_subscriptions',
+      'notification_preferences',
+      'subscription_ignores',
+      'open_finance_connections',
+      'open_finance_account_links',
+      'personal_api_tokens',
+      'mcp_audit_logs'
     ]
 
     console.log('\n--- Detalhamento por Tabela Esperada ---')

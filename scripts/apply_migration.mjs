@@ -1,12 +1,14 @@
 import fs from 'fs'
 import postgres from 'postgres'
 
-const url =
-  process.env.DATABASE_URL ||
-  'postgresql://postgres.wkglkyxqbhlrnodgdscf:Dinh31r155@2K26@L30z15z@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
+const url = process.env.DATABASE_URL
+if (!url) {
+  console.error('DATABASE_URL não configurada no ambiente.')
+  process.exit(1)
+}
 const sql = postgres(url, { max: 1 })
 
-async function apply() {
+const apply = async () => {
   try {
     console.log('--- Executando migrações unificadas do Dinheirizz ---')
 

@@ -70,8 +70,6 @@ A aplicação consome variáveis em **Build Time** (prefixo `VITE_` gravado no b
 | :--- | :---: | :--- | :--- |
 | `NODE_VERSION` | **SIM** | `20.18.0` ou `22` | Necessária no Cloudflare Pages para suportar Vite 6 e pnpm 10. |
 | `VITE_LIVEPIX_USERNAME` | Não | `leozizz` | Username usado no modal "Apoiar com Pix" (`SupportModal.tsx`). |
-| `VITE_SUPABASE_URL` | Não* | `https://<ref>.supabase.co` | *Opcional/legado no front (auth atual usa BFF `/api/v1/auth`). Útil como fallback no backend. |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Não* | `<anon-key>` | *Opcional/legado no front. Útil como fallback no backend. |
 
 ### 3.2. Variáveis de Runtime (Pages Functions / API Backend)
 
@@ -79,14 +77,16 @@ Configure todas as variáveis sensíveis como **Secret (Encrypt)** no painel da 
 
 #### A. Banco de Dados & Autenticação (Obrigatórias em Produção)
 
+> [!CAUTION]
+> **Rotação Obrigatória de Senha do Banco:** Caso o histórico antigo dos scripts (`scripts/clean_db.mjs`, `scripts/inspect_db.mjs`, `scripts/apply_migration.mjs`) tenha exposto a senha do PostgreSQL, rotacione imediatamente a senha do banco no Supabase Dashboard (**Project Settings > Database > Reset database password**) e atualize o secret `DATABASE_URL` na Cloudflare.
+
 | Variável | Obrigatória | Secret | Descrição / Impacto se Ausente |
 | :--- | :---: | :---: | :--- |
 | `DATABASE_URL` | **SIM** | **SIM** | Connection String PostgreSQL do Supabase (use o **Pooler porta `6543`** com `?sslmode=require`). Sem ela, a API entra em fallback de memória (mock). |
-| `SUPABASE_URL` | **SIM** | Não | URL do projeto Supabase (`https://<ref>.supabase.co`). Obrigatória para `signup` e `reset-password`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | **SIM** | **SIM** | Chave `service_role` do Supabase. **Obrigatória** para `/api/v1/auth/signup` e `/reset-password` via Admin API (sem ela retorna `500 Serviço de autenticação não configurado`). |
-| `SUPABASE_JWT_SECRET` | **SIM** | **SIM** | JWT Secret do Supabase (Project Settings > API). Valida tokens Bearer. Se ausente em produção, lança erro `500`. |
-| `JWT_SECRET` | Opcional | **SIM** | Alias alternativo/prioritário para `SUPABASE_JWT_SECRET`. |
-| `SUPABASE_ANON_KEY` | Recomendado | Não | Chave `anon` do Supabase para fluxos auxiliares de login/refresh. |
+| `SUPABASE_URL` | **SIM** | Não | URL do projeto Supabase (`https://<ref>.supabase.co`). Obrigatória para `signup`, `login` e `reset-password`. |
+| `SUPABASE_SECRET_KEY` | **SIM** | **SIM** | Chave secreta moderna do Supabase (`sb_secret_...`). **Obrigatória** para `/api/v1/auth/signup` e `/reset-password` via Admin API (fallback legado: `SUPABASE_SERVICE_ROLE_KEY`). |
+| `SUPABASE_PUBLISHABLE_KEY` | **SIM** | Não | Chave pública moderna do Supabase (`sb_publishable_...`) usada em fluxos de login/refresh (fallback legado: `SUPABASE_ANON_KEY`). |
+| `JWT_SECRET` | **SIM** | **SIM** | Segredo canônico do BFF (32+ chars) para assinatura/validação de tokens HS256. Se ausente em produção (e sem o legado `SUPABASE_JWT_SECRET`), lança erro `500`. |
 
 #### B. E-mails Transacionais — Resend (Obrigatório para Cadastro e Recuperação)
 
@@ -99,7 +99,7 @@ Configure todas as variáveis sensíveis como **Secret (Encrypt)** no painel da 
 
 | Variável | Obrigatória | Secret | Descrição / Impacto se Ausente |
 | :--- | :---: | :---: | :--- |
-| `AI_ENCRYPTION_KEY` | **SIM** | **SIM** | Segredo de **32+ caracteres** para criptografar chaves BYOK na tabela `user_ai_settings` (AES-256-GCM + PBKDF2). Se omitida, usa chave padrão insegura de fallback; **nunca altere** após ir para produção ou usuários perderão acesso às chaves salvas. |
+| `AI_ENCRYPTION_KEY` | **SIM** | **SIM** | Segredo de **32+ caracteres** para criptografar chaves BYOK na tabela `user_ai_settings` (AES-256-GCM + PBKDF2). Em produção, ausência ou tamanho `< 32` chars lança erro explícito; **nunca altere** após ir para produção ou usuários perderão acesso às chaves salvas. |
 | `GEMINI_API_KEY` | Opcional | **SIM** | Chave da Google Gemini API usada para usuários `admin` / `corporate` sem chave BYOK própria. Usuários padrão configuram a própria chave nas Configurações. |
 
 #### D. Open Finance Brasil — Pluggy (Obrigatório para Conexão Bancária Real)
@@ -115,12 +115,12 @@ Configure todas as variáveis sensíveis como **Secret (Encrypt)** no painel da 
 
 | Variável | Obrigatória | Secret | Descrição / Impacto se Ausente |
 | :--- | :---: | :---: | :--- |
-| `VAPID_PUBLIC_KEY` | Recomendado | Não | Chave pública ECDSA P-256 em Base64URL. Se ausente, o Worker gera chaves efêmeras em memória a cada cold start, invalidando assinaturas push anteriores. |
-| `VAPID_PRIVATE_KEY` | Recomendado | **SIM** | Chave privada ECDSA P-256 em formato **PKCS8 Base64URL**. |
+| `VAPID_PUBLIC_KEY` | **SIM** | Não | Chave pública ECDSA P-256 em Base64URL. Em produção, a ausência ou chave inválida lança erro explícito. |
+| `VAPID_PRIVATE_KEY` | **SIM** | **SIM** | Chave privada ECDSA P-256 em formato **PKCS8 Base64URL**. Obrigatória em produção. |
 | `VAPID_SUBJECT` | Opcional | Não | Contato `mailto:` ou `https://`. Padrão: `mailto:notificacoes@dinheirizz.com`. |
 
 > [!CAUTION]
-> **Nunca** adicione o prefixo `VITE_` em `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `AI_ENCRYPTION_KEY`, `RESEND_API_KEY`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET` ou `VAPID_PRIVATE_KEY`.
+> **Nunca** adicione o prefixo `VITE_` em `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `JWT_SECRET`, `AI_ENCRYPTION_KEY`, `RESEND_API_KEY`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET` ou `VAPID_PRIVATE_KEY`.
 
 ---
 
@@ -149,8 +149,9 @@ pnpm build
 # 2. Cadastrar segredos de produção (uma única vez ou ao rotacionar)
 npx wrangler pages secret put DATABASE_URL --project-name dinheirizz
 npx wrangler pages secret put SUPABASE_URL --project-name dinheirizz
-npx wrangler pages secret put SUPABASE_SERVICE_ROLE_KEY --project-name dinheirizz
-npx wrangler pages secret put SUPABASE_JWT_SECRET --project-name dinheirizz
+npx wrangler pages secret put SUPABASE_PUBLISHABLE_KEY --project-name dinheirizz
+npx wrangler pages secret put SUPABASE_SECRET_KEY --project-name dinheirizz
+npx wrangler pages secret put JWT_SECRET --project-name dinheirizz
 npx wrangler pages secret put RESEND_API_KEY --project-name dinheirizz
 npx wrangler pages secret put EMAIL_FROM --project-name dinheirizz
 npx wrangler pages secret put AI_ENCRYPTION_KEY --project-name dinheirizz
@@ -183,7 +184,7 @@ ENVIRONMENT = "production"
 
 - `nodejs_compat` habilita APIs Node (`node:async_hooks`, `Buffer`, etc.) usadas pelo driver `postgres` e Hono.
 - `nodejs_compat_populate_process_env` garante que variáveis configuradas no painel da Cloudflare também fiquem acessíveis via `process.env.*` além de `c.env.*`.
-- `ENVIRONMENT = "production"` ativa as travas estritas de segurança (exigência de `SUPABASE_JWT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` e credenciais `PLUGGY_*`).
+- `ENVIRONMENT = "production"` ativa as travas estritas de segurança (exigência de `JWT_SECRET`, `SUPABASE_SECRET_KEY`, `AI_ENCRYPTION_KEY`, `VAPID_*`, `RESEND_API_KEY` e credenciais `PLUGGY_*`).
 
 ---
 
@@ -205,8 +206,8 @@ ENVIRONMENT = "production"
 - **Solução:** Confirme que o Pluggy envia o header `x-pluggy-signature` (ou `x-open-finance-signature`) assinado com HMAC-SHA256 usando exatamente o mesmo valor de `PLUGGY_WEBHOOK_SECRET`.
 
 ### 6.3. Erro `500 Serviço de autenticação não configurado` no Cadastro / Reset de Senha
-- **Causa:** `SUPABASE_URL` ou `SUPABASE_SERVICE_ROLE_KEY` ausentes nas variáveis de runtime da Cloudflare.
-- **Solução:** Copie `service_role` em Supabase Dashboard > **Project Settings > API** e adicione como Secret na Cloudflare.
+- **Causa:** `SUPABASE_URL` ou `SUPABASE_SECRET_KEY` (ou legado `SUPABASE_SERVICE_ROLE_KEY`) ausentes nas variáveis de runtime da Cloudflare.
+- **Solução:** Copie a Secret Key (`sb_secret_...`) em Supabase Dashboard > **Project Settings > API Keys** e adicione como Secret `SUPABASE_SECRET_KEY` na Cloudflare.
 
 ### 6.4. E-mails OTP não chegam ou falham com erro de domínio no Resend
 - **Causa:** `EMAIL_FROM` não configurado (usando fallback `onboarding@resend.dev`, que só entrega para o e-mail dono da conta Resend) ou `RESEND_FROM_EMAIL` usado por engano.
@@ -224,9 +225,9 @@ ENVIRONMENT = "production"
 
 ## 7. Checklist Final Pré-Deploy em Produção
 
-- [ ] Todas as migrações até `0011_personal_api_tokens.sql` aplicadas no Supabase (`pnpm db:push` / SQL Editor).
-- [ ] `DATABASE_URL` usando Supabase Pooler (porta `6543`, `?sslmode=require`).
-- [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_JWT_SECRET` configurados como Secrets na Cloudflare.
+- [ ] Todas as migrações até `0011_personal_api_tokens.sql` aplicadas no Supabase (`pnpm db:migrate`).
+- [ ] `DATABASE_URL` usando Supabase Pooler (porta `6543`, `?sslmode=require`) e senha rotacionada caso tenha sido exposta anteriormente.
+- [ ] `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `JWT_SECRET` configurados na Cloudflare.
 - [ ] `RESEND_API_KEY` e `EMAIL_FROM` (com domínio verificado no Resend) configurados.
 - [ ] `AI_ENCRYPTION_KEY` (32+ chars únicos) configurada e anotada em cofre seguro.
 - [ ] `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET` e `OPEN_FINANCE_SANDBOX=false` configurados na Cloudflare + Webhook registrado no Pluggy.

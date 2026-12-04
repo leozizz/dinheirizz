@@ -4,6 +4,8 @@
  * Totalmente compatível com Cloudflare Pages/Workers e Node.js sem pacotes nativos legados.
  */
 
+import { getRuntimeEnv, isProductionEnv } from '../lib/env'
+
 export interface WebPushSubscriptionKeys {
   p256dh: string
   auth: string
@@ -67,25 +69,46 @@ const concatUint8Arrays = (...arrays: Uint8Array[]): Uint8Array => {
   return result
 }
 
-// Cache de par de chaves VAPID gerado sob demanda para fallback em dev/testes
+// Cache de par de chaves VAPID (separado entre chaves configuradas por env e fallback efêmero de dev/testes)
 interface VapidKeyPairCache {
   publicKeyBase64Url: string
   privateKey: CryptoKey
   publicKey: CryptoKey
 }
 
-let cachedVapidKeys: VapidKeyPairCache | null = null
+const DEV_FALLBACK_VAPID_PUBLIC_KEY =
+  'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjGwVQKYnetOXTD8143bqQqLDATmx='
+
+let cachedConfiguredVapidKeys: VapidKeyPairCache | null = null
+let cachedEphemeralVapidKeys: VapidKeyPairCache | null = null
+
+const resolveVapidConfig = (): {
+  publicKey?: string
+  privateKey?: string
+  subject: string
+} => {
+  const runtimeEnv = getRuntimeEnv()
+  const publicKey = runtimeEnv?.VAPID_PUBLIC_KEY ?? process.env.VAPID_PUBLIC_KEY
+  const privateKey = runtimeEnv?.VAPID_PRIVATE_KEY ?? process.env.VAPID_PRIVATE_KEY
+  const subject =
+    runtimeEnv?.VAPID_SUBJECT ??
+    process.env.VAPID_SUBJECT ??
+    'mailto:notificacoes@dinheirizz.com'
+
+  return { publicKey, privateKey, subject }
+}
 
 const initVapidKeys = async (): Promise<VapidKeyPairCache> => {
-  if (cachedVapidKeys) {
-    return cachedVapidKeys
-  }
-
-  // Se variáveis de ambiente estiverem disponíveis
-  const envPublic = process.env.VAPID_PUBLIC_KEY
-  const envPrivate = process.env.VAPID_PRIVATE_KEY
+  const { publicKey: envPublic, privateKey: envPrivate } = resolveVapidConfig()
 
   if (envPublic && envPrivate) {
+    if (
+      cachedConfiguredVapidKeys &&
+      cachedConfiguredVapidKeys.publicKeyBase64Url === envPublic
+    ) {
+      return cachedConfiguredVapidKeys
+    }
+
     try {
       const publicBytes = base64UrlToUint8Array(envPublic)
       const privateBytes = base64UrlToUint8Array(envPrivate)
@@ -98,7 +121,7 @@ const initVapidKeys = async (): Promise<VapidKeyPairCache> => {
         ['verify']
       )
 
-      // Chave privada em formato PKCS8 ou JWK
+      // Chave privada em formato PKCS8
       const privateKey = await crypto.subtle.importKey(
         'pkcs8',
         privateBytes,
@@ -107,18 +130,29 @@ const initVapidKeys = async (): Promise<VapidKeyPairCache> => {
         ['sign']
       )
 
-      cachedVapidKeys = {
+      cachedConfiguredVapidKeys = {
         publicKeyBase64Url: envPublic,
         publicKey,
         privateKey
       }
-      return cachedVapidKeys
-    } catch {
-      // Caso import de chaves de env falhe, gera par compatível de fallback
+      return cachedConfiguredVapidKeys
+    } catch (error) {
+      if (isProductionEnv()) {
+        const message = error instanceof Error ? error.message : String(error)
+        throw new Error(`Falha ao importar chaves VAPID configuradas em produção: ${message}`)
+      }
     }
+  } else if (isProductionEnv()) {
+    throw new Error(
+      'VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY devem estar configuradas em produção.'
+    )
   }
 
-  // Gera par P-256 em memória de alta performance
+  if (cachedEphemeralVapidKeys) {
+    return cachedEphemeralVapidKeys
+  }
+
+  // Gera par P-256 em memória apenas em desenvolvimento/testes
   const keyPair = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
     true,
@@ -128,41 +162,37 @@ const initVapidKeys = async (): Promise<VapidKeyPairCache> => {
   const rawPublic = await crypto.subtle.exportKey('raw', keyPair.publicKey)
   const publicKeyBase64Url = uint8ArrayToBase64Url(rawPublic)
 
-  cachedVapidKeys = {
+  cachedEphemeralVapidKeys = {
     publicKeyBase64Url,
     publicKey: keyPair.publicKey,
     privateKey: keyPair.privateKey
   }
 
-  return cachedVapidKeys
-}
-
-// Chave pública estática de exibição síncrona
-let currentPublicKey = process.env.VAPID_PUBLIC_KEY || ''
-if (!currentPublicKey) {
-  // Inicialização assíncrona imediata
-  initVapidKeys().then((keys) => {
-    currentPublicKey = keys.publicKeyBase64Url
-  }).catch(() => {
-    // Ignorado em caso de fallback
-  })
+  return cachedEphemeralVapidKeys
 }
 
 /**
  * Retorna a chave pública VAPID em Base64URL
  */
 export const getVapidPublicKey = (): string => {
-  if (cachedVapidKeys) {
-    return cachedVapidKeys.publicKeyBase64Url
+  const { publicKey: envPublic, privateKey: envPrivate } = resolveVapidConfig()
+
+  if (isProductionEnv()) {
+    if (!envPublic || !envPrivate) {
+      throw new Error(
+        'VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY devem estar configuradas em produção.'
+      )
+    }
+    return envPublic
   }
-  if (process.env.VAPID_PUBLIC_KEY) {
-    return process.env.VAPID_PUBLIC_KEY
+
+  if (envPublic) {
+    return envPublic
   }
-  if (currentPublicKey) {
-    return currentPublicKey
+  if (cachedEphemeralVapidKeys) {
+    return cachedEphemeralVapidKeys.publicKeyBase64Url
   }
-  // Fallback seguro caso chamado antes do Promise do initVapidKeys resolver
-  return 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjGwVQKYnetOXTD8143bqQqLDATmx='
+  return DEV_FALLBACK_VAPID_PUBLIC_KEY
 }
 
 /**
@@ -170,7 +200,7 @@ export const getVapidPublicKey = (): string => {
  */
 export const createVapidAuthHeader = async (audience: string): Promise<string> => {
   const keys = await initVapidKeys()
-  const subject = process.env.VAPID_SUBJECT || 'mailto:notificacoes@dinheirizz.com'
+  const { subject } = resolveVapidConfig()
 
   const header = {
     typ: 'JWT',

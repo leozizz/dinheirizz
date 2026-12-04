@@ -48,12 +48,12 @@ const getJwtSecret = (c: Context<AuthEnv>): string => {
   const env = c.env
   const secret =
     env?.JWT_SECRET ||
-    env?.SUPABASE_JWT_SECRET ||
     process.env.JWT_SECRET ||
+    env?.SUPABASE_JWT_SECRET ||
     process.env.SUPABASE_JWT_SECRET
 
   if (isProductionEnv(env) && !secret) {
-    throw new Error('Variável JWT_SECRET ou SUPABASE_JWT_SECRET ausente em produção')
+    throw new Error('Variável JWT_SECRET (ou legado SUPABASE_JWT_SECRET) ausente em produção')
   }
 
   return secret || 'dinheirizz-jwt-secret-dev-2026'
@@ -63,19 +63,16 @@ const getSupabaseConfig = (
   c: Context<AuthEnv>
 ): { url: string; anonKey: string; serviceRoleKey: string } => {
   const env = c.env
-  const url =
-    env?.SUPABASE_URL ||
-    env?.VITE_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    process.env.VITE_SUPABASE_URL ||
-    ''
+  const url = env?.SUPABASE_URL || process.env.SUPABASE_URL || ''
   const anonKey =
+    env?.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
     env?.SUPABASE_ANON_KEY ||
-    env?.VITE_SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     ''
   const serviceRoleKey =
+    env?.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
     env?.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     ''
@@ -102,13 +99,17 @@ const requestSupabaseAdmin = async (params: {
   body: Record<string, unknown>
 }): Promise<SupabaseAdminResponse> => {
   try {
+    const headers: Record<string, string> = {
+      apikey: params.serviceRoleKey,
+      'Content-Type': 'application/json'
+    }
+    if (!params.serviceRoleKey.startsWith('sb_secret_')) {
+      headers.Authorization = `Bearer ${params.serviceRoleKey}`
+    }
+
     const res = await fetch(`${params.supabaseUrl}${params.path}`, {
       method: params.method,
-      headers: {
-        apikey: params.serviceRoleKey,
-        Authorization: `Bearer ${params.serviceRoleKey}`,
-        'Content-Type': 'application/json'
-      },
+      headers,
       body: JSON.stringify(params.body)
     })
 

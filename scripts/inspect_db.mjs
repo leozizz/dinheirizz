@@ -1,9 +1,13 @@
 import postgres from 'postgres'
 
-const url = process.env.DATABASE_URL || 'postgresql://postgres.wkglkyxqbhlrnodgdscf:Dinh31r155@2K26@L30z15z@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
+const url = process.env.DATABASE_URL
+if (!url) {
+  console.error('DATABASE_URL não configurada no ambiente.')
+  process.exit(1)
+}
 const sql = postgres(url, { max: 1 })
 
-async function check() {
+const check = async () => {
   try {
     const authUsers = await sql`SELECT id, email, created_at FROM auth.users`
     console.log('auth.users count:', authUsers.length, authUsers)

@@ -4,24 +4,42 @@
  * Totalmente compatível com Cloudflare Pages/Workers, Node.js e Browsers modernos.
  */
 
-const DEFAULT_MASTER_SECRET =
-  process.env.AI_ENCRYPTION_KEY || 'dinheirizz-default-encryption-master-secret-key-32-chars'
+import { getRuntimeEnv, isProductionEnv } from '../lib/env'
 
-function getSubtleCrypto(): SubtleCrypto {
+const DEV_FALLBACK_MASTER_SECRET = 'dinheirizz-default-encryption-master-secret-key-32-chars'
+const MIN_SECRET_LENGTH = 32
+
+const resolveMasterSecret = (explicitSecret?: string): string => {
+  const runtimeSecret = getRuntimeEnv()?.AI_ENCRYPTION_KEY
+  const candidate = explicitSecret ?? runtimeSecret ?? process.env.AI_ENCRYPTION_KEY
+
+  if (isProductionEnv()) {
+    if (!candidate || candidate.trim().length < MIN_SECRET_LENGTH) {
+      throw new Error(
+        `AI_ENCRYPTION_KEY deve estar configurada com pelo menos ${MIN_SECRET_LENGTH} caracteres em produção.`
+      )
+    }
+    return candidate
+  }
+
+  return candidate && candidate.trim().length > 0 ? candidate : DEV_FALLBACK_MASTER_SECRET
+}
+
+const getSubtleCrypto = (): SubtleCrypto => {
   if (typeof globalThis.crypto?.subtle !== 'undefined') {
     return globalThis.crypto.subtle
   }
   throw new Error('WebCrypto API (crypto.subtle) não está disponível neste ambiente.')
 }
 
-function bufferToHex(buffer: ArrayBuffer | Uint8Array): string {
+const bufferToHex = (buffer: ArrayBuffer | Uint8Array): string => {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer)
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 }
 
-function hexToUint8Array(hex: string): Uint8Array {
+const hexToUint8Array = (hex: string): Uint8Array => {
   if (hex.length % 2 !== 0) {
     throw new Error('String hex inválida com tamanho ímpar.')
   }
@@ -32,11 +50,11 @@ function hexToUint8Array(hex: string): Uint8Array {
   return bytes
 }
 
-async function deriveAesKey(
+const deriveAesKey = async (
   secret: string,
   salt: Uint8Array,
   usages: KeyUsage[]
-): Promise<CryptoKey> {
+): Promise<CryptoKey> => {
   const subtle = getSubtleCrypto()
   const encoder = new TextEncoder()
   const baseKey = await subtle.importKey(
@@ -65,12 +83,13 @@ async function deriveAesKey(
  * Criptografa uma string usando AES-256-GCM com salt e IV randômicos
  * Retorna formato: salt_hex:iv_hex:ciphertext_hex
  */
-export async function encryptApiKey(
+export const encryptApiKey = async (
   plainText: string,
-  masterSecret: string = DEFAULT_MASTER_SECRET
-): Promise<string> {
+  masterSecret?: string
+): Promise<string> => {
   if (!plainText) return ''
 
+  const resolvedSecret = resolveMasterSecret(masterSecret)
   const subtle = getSubtleCrypto()
   const encoder = new TextEncoder()
 
@@ -80,7 +99,7 @@ export async function encryptApiKey(
   globalThis.crypto.getRandomValues(salt)
   globalThis.crypto.getRandomValues(iv)
 
-  const key = await deriveAesKey(masterSecret, salt, ['encrypt'])
+  const key = await deriveAesKey(resolvedSecret, salt, ['encrypt'])
   const encryptedBuffer = await subtle.encrypt(
     { name: 'AES-GCM', iv },
     key,
@@ -93,12 +112,13 @@ export async function encryptApiKey(
 /**
  * Decriptografa uma string gerada por encryptApiKey
  */
-export async function decryptApiKey(
+export const decryptApiKey = async (
   encryptedPayload: string,
-  masterSecret: string = DEFAULT_MASTER_SECRET
-): Promise<string> {
+  masterSecret?: string
+): Promise<string> => {
   if (!encryptedPayload) return ''
 
+  const resolvedSecret = resolveMasterSecret(masterSecret)
   const parts = encryptedPayload.split(':')
   if (parts.length !== 3) {
     throw new Error('Payload criptográfico inválido: esperado formato salt:iv:ciphertext')
@@ -110,7 +130,7 @@ export async function decryptApiKey(
   const ciphertext = hexToUint8Array(ciphertextHex)
 
   const subtle = getSubtleCrypto()
-  const key = await deriveAesKey(masterSecret, salt, ['decrypt'])
+  const key = await deriveAesKey(resolvedSecret, salt, ['decrypt'])
 
   const decryptedBuffer = await subtle.decrypt(
     { name: 'AES-GCM', iv },
@@ -125,7 +145,7 @@ export async function decryptApiKey(
  * Mascara uma chave de API para exibição segura no frontend sem vazar o corpo
  * Ex: "AIzaSyB3_example_key_9999" -> "AIzaSy***9999"
  */
-export function maskApiKey(apiKey: string | null | undefined): string {
+export const maskApiKey = (apiKey: string | null | undefined): string => {
   if (!apiKey) return ''
   const trimmed = apiKey.trim()
   if (!trimmed) return ''

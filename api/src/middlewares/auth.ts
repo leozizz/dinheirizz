@@ -41,19 +41,20 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
     )
   }
 
-  // Chave secreta de validação do JWT (JWT_SECRET ou SUPABASE_JWT_SECRET)
+  // Chave secreta de validação do JWT (JWT_SECRET canônico, com fallback legado SUPABASE_JWT_SECRET)
   const isProduction = isProductionEnv(c.env)
   const envSecret =
     c.env?.JWT_SECRET ||
-    c.env?.SUPABASE_JWT_SECRET ||
     process.env.JWT_SECRET ||
+    c.env?.SUPABASE_JWT_SECRET ||
     process.env.SUPABASE_JWT_SECRET
 
   if (isProduction && !envSecret) {
     return c.json(
       {
         error: 'Erro de configuração no servidor',
-        message: 'Variável JWT_SECRET ou SUPABASE_JWT_SECRET não configurada no ambiente de produção'
+        message:
+          'Variável JWT_SECRET (ou legado SUPABASE_JWT_SECRET) não configurada no ambiente de produção'
       },
       500
     )

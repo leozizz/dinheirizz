@@ -154,11 +154,11 @@ describe('BFF-Driven Auth Endpoints (/api/v1/auth/*)', () => {
       vi.unstubAllEnvs()
     })
 
-    it('deve retornar 500 no /signup em produção quando SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY ou RESEND_API_KEY estiverem ausentes com banco ativo', async () => {
+    it('deve retornar 500 no /signup em produção quando SUPABASE_URL, SUPABASE_SECRET_KEY ou RESEND_API_KEY estiverem ausentes com banco ativo', async () => {
       vi.stubEnv('SUPABASE_URL', '')
-      vi.stubEnv('VITE_SUPABASE_URL', '')
+      vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', '')
       vi.stubEnv('SUPABASE_ANON_KEY', '')
-      vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '')
+      vi.stubEnv('SUPABASE_SECRET_KEY', '')
       vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
       vi.stubEnv('RESEND_API_KEY', '')
 
@@ -236,7 +236,7 @@ describe('BFF-Driven Auth Endpoints (/api/v1/auth/*)', () => {
       expect(fetchSpy).not.toHaveBeenCalled()
     })
 
-    it('deve aceitar VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY como fallback no /login em produção', async () => {
+    it('deve aceitar SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no /login em produção', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         new Response(JSON.stringify({ error: 'invalid_grant' }), {
           status: 400,
@@ -258,8 +258,8 @@ describe('BFF-Driven Auth Endpoints (/api/v1/auth/*)', () => {
           ENVIRONMENT: 'production',
           DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/dinheirizz',
           JWT_SECRET: 'prod-jwt-secret-test',
-          VITE_SUPABASE_URL: 'https://example.supabase.co',
-          VITE_SUPABASE_PUBLISHABLE_KEY: 'publishable-key-test'
+          SUPABASE_URL: 'https://example.supabase.co',
+          SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key'
         }
       )
 
@@ -268,11 +268,82 @@ describe('BFF-Driven Auth Endpoints (/api/v1/auth/*)', () => {
       expect(data.error).toBe('E-mail ou senha incorretos')
     })
 
-    it('deve retornar 500 no /login em produção quando SUPABASE_URL/SUPABASE_ANON_KEY estiverem ausentes com banco ativo', async () => {
+    it('deve enviar apikey sem Authorization Bearer quando SUPABASE_SECRET_KEY começar com sb_secret_ no /signup', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: '11111111-1111-4111-8111-111111111111' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      )
+
+      const insertUsersValues = vi.fn().mockReturnValue({
+        onConflictDoUpdate: vi.fn().mockResolvedValue(undefined)
+      })
+      const insertTokensValues = vi.fn().mockResolvedValue(undefined)
+      let insertCallCount = 0
+
+      const mockDb = {
+        select: vi.fn().mockReturnValue({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue([])
+            })
+          })
+        }),
+        execute: vi.fn().mockResolvedValue([]),
+        insert: vi.fn().mockImplementation(() => {
+          insertCallCount += 1
+          if (insertCallCount === 1) {
+            return { values: insertUsersValues }
+          }
+          return { values: insertTokensValues }
+        })
+      } as unknown as Database
+      mockGetDb.mockReturnValue(mockDb)
+
+      // Resend também usa fetch; mockar segunda chamada para Resend
+      fetchSpy.mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'email-id-123' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      )
+
+      const res = await app.request(
+        '/api/v1/auth/signup',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'sb-secret@dinheirizz.com',
+            password: 'Password123!',
+            fullName: 'SB Secret User'
+          })
+        },
+        {
+          ENVIRONMENT: 'production',
+          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/dinheirizz',
+          JWT_SECRET: 'prod-jwt-secret-test',
+          SUPABASE_URL: 'https://example.supabase.co',
+          SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key',
+          SUPABASE_SECRET_KEY: 'sb_secret_test_key_123',
+          RESEND_API_KEY: 're_test_123'
+        }
+      )
+
+      expect(res.status).toBe(201)
+      expect(fetchSpy).toHaveBeenCalled()
+      const [supaUrl, supaInit] = fetchSpy.mock.calls[0]
+      expect(supaUrl).toBe('https://example.supabase.co/auth/v1/admin/users')
+      const headers = supaInit?.headers as Record<string, string>
+      expect(headers.apikey).toBe('sb_secret_test_key_123')
+      expect(headers.Authorization).toBeUndefined()
+    })
+
+    it('deve retornar 500 no /login em produção quando SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY estiverem ausentes com banco ativo', async () => {
       vi.stubEnv('SUPABASE_URL', '')
-      vi.stubEnv('VITE_SUPABASE_URL', '')
+      vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', '')
       vi.stubEnv('SUPABASE_ANON_KEY', '')
-      vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '')
 
       const res = await app.request(
         '/api/v1/auth/login',
@@ -681,9 +752,9 @@ describe('BFF-Driven Auth Endpoints (/api/v1/auth/*)', () => {
       expect(updateMock).not.toHaveBeenCalled()
     })
 
-    it('deve retornar 500 em /verify-email em produção se SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY estiverem ausentes', async () => {
+    it('deve retornar 500 em /verify-email em produção se SUPABASE_URL ou SUPABASE_SECRET_KEY estiverem ausentes', async () => {
       vi.stubEnv('SUPABASE_URL', '')
-      vi.stubEnv('VITE_SUPABASE_URL', '')
+      vi.stubEnv('SUPABASE_SECRET_KEY', '')
       vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '')
 
       const validToken = {

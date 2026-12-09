@@ -39,9 +39,7 @@ export const BudgetProgressWidget: React.FC<BudgetProgressWidgetProps> = ({
   if (budgets.length === 0) {
     return (
       <div data-testid="widget-budget-progress-empty" className="glass-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-border space-y-4 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mx-auto">
-          <PieChart className="w-6 h-6" />
-        </div>
+        <PieChart className="w-6 h-6 text-primary mx-auto" />
         <div className="max-w-md mx-auto space-y-1">
           <h3 className="text-sm sm:text-base font-bold text-foreground font-display">
             Nenhum orçamento definido
@@ -76,12 +74,10 @@ export const BudgetProgressWidget: React.FC<BudgetProgressWidgetProps> = ({
       {/* Cabeçalho do Card */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
-            <PieChart className="w-4 h-4" />
-          </div>
+          <PieChart className="w-4 h-4 text-primary flex-shrink-0" />
           <div>
             <h3 className="text-sm font-semibold text-foreground">Orçamento Mensal</h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground tabular-nums">
               {formatBRL(totalSpent)} gastos de {formatBRL(totalBudgetLimit)} ({overallPercentageUsed}% consumido)
             </p>
           </div>
@@ -119,35 +115,38 @@ export const BudgetProgressWidget: React.FC<BudgetProgressWidgetProps> = ({
       </div>
 
       {/* Envelopes por Categoria */}
-      <div className="space-y-2.5 pt-1">
+      <div className="divide-y divide-border/60 border-t border-border/60">
         {budgets.map((b) => {
           const catColor = b.categoryColor || '#10b981'
           let barBg = 'bg-emerald-500'
           let badgeText = `${b.percentageUsed}%`
-          let badgeClass = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 font-medium'
+          let badgeClass = 'text-emerald-700 dark:text-emerald-400 font-semibold'
+          let dotClass: string | null = null
 
           if (b.status === 'exceeded') {
             barBg = 'bg-rose-500'
             const excess = b.spentAmount - b.amountLimit
             badgeText = `${b.percentageUsed}% • Estourado (+${formatBRL(excess)})`
-            badgeClass = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30 font-bold'
+            badgeClass = 'text-rose-700 dark:text-rose-400 font-semibold'
+            dotClass = 'bg-rose-500'
           } else if (b.status === 'warning') {
             barBg = 'bg-amber-500'
             badgeText = `${b.percentageUsed}% (Atenção)`
-            badgeClass = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 font-semibold'
+            badgeClass = 'text-amber-700 dark:text-amber-400 font-semibold'
+            dotClass = 'bg-amber-500'
           }
 
           return (
             <div
               key={b.id}
               data-testid={`budget-envelope-${b.categoryId}`}
-              className="p-3.5 rounded-2xl bg-card border border-border space-y-2.5 hover:border-primary/30 transition-colors"
+              className="py-3 last:pb-0 space-y-2"
             >
               {/* Topo do Envelope */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
                     style={{ backgroundColor: catColor }}
                   />
                   <span className="text-xs font-semibold text-foreground truncate">
@@ -155,8 +154,9 @@ export const BudgetProgressWidget: React.FC<BudgetProgressWidgetProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap justify-end">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap border ${badgeClass}`}>
+                <div className="flex items-center gap-2.5 flex-wrap justify-end">
+                  <span className={`inline-flex items-center gap-1.5 text-xs tabular-nums whitespace-nowrap ${badgeClass}`}>
+                    {dotClass && <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotClass}`} />}
                     {badgeText}
                   </span>
                   <span className="text-xs font-bold text-foreground tabular-nums whitespace-nowrap">

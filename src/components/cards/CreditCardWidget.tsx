@@ -23,27 +23,32 @@ const getStatusBadge = (status?: InvoiceStatus | null) => {
     case 'open':
       return {
         label: 'Aberta',
-        className: 'bg-sky-500/10 text-sky-400 border border-sky-500/20 dark:text-sky-300'
+        textClass: 'text-sky-600 dark:text-sky-300',
+        dotClass: 'bg-sky-500'
       }
     case 'closed':
       return {
         label: 'Fechada',
-        className: 'bg-amber-500/10 text-amber-500 border border-amber-500/20 dark:text-amber-300'
+        textClass: 'text-amber-600 dark:text-amber-300',
+        dotClass: 'bg-amber-500'
       }
     case 'paid':
       return {
         label: 'Paga',
-        className: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 dark:text-emerald-300'
+        textClass: 'text-emerald-600 dark:text-emerald-300',
+        dotClass: 'bg-emerald-500'
       }
     case 'overdue':
       return {
         label: 'Atrasada',
-        className: 'bg-rose-500/10 text-rose-500 border border-rose-500/20 dark:text-rose-300'
+        textClass: 'text-rose-600 dark:text-rose-300',
+        dotClass: 'bg-rose-500'
       }
     default:
       return {
         label: 'Aberta',
-        className: 'bg-sky-500/10 text-sky-400 border border-sky-500/20 dark:text-sky-300'
+        textClass: 'text-sky-600 dark:text-sky-300',
+        dotClass: 'bg-sky-500'
       }
   }
 }
@@ -98,9 +103,7 @@ export const CreditCardWidget = ({
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-            <CreditCardIcon className="w-5 h-5" />
-          </div>
+          <CreditCardIcon className="w-4 h-4 text-primary flex-shrink-0" />
           <div>
             <h3 className="text-sm font-semibold text-foreground tracking-tight">
               Cartões de Crédito
@@ -177,9 +180,10 @@ export const CreditCardWidget = ({
                       <span className="text-xs text-muted-foreground font-medium">Fatura Atual:</span>
                       <span
                         data-testid="credit-card-invoice-badge"
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${invoiceBadge.className}`}
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium ${invoiceBadge.textClass}`}
                       >
-                        {invoiceBadge.label}
+                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${invoiceBadge.dotClass}`} />
+                        <span>{invoiceBadge.label}</span>
                       </span>
                     </div>
 

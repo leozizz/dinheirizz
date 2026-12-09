@@ -158,15 +158,15 @@ const getDueStatus = (dueDateStr?: string | null) => {
   const diffDays = Math.round((dueDay - today) / (1000 * 60 * 60 * 24))
 
   if (diffDays < 0) {
-    return { label: 'Atrasado', color: 'bg-rose-500/10 text-rose-400 border-rose-500/20' }
+    return { label: 'Atrasado', textClass: 'text-rose-600 dark:text-rose-400', dotClass: 'bg-rose-500' }
   }
   if (diffDays === 0) {
-    return { label: 'Vence Hoje', color: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+    return { label: 'Vence Hoje', textClass: 'text-amber-600 dark:text-amber-400', dotClass: 'bg-amber-500' }
   }
   if (diffDays === 1) {
-    return { label: 'Vence amanhã', color: 'bg-blue-500/10 text-blue-300 border-blue-500/20' }
+    return { label: 'Vence amanhã', textClass: 'text-sky-600 dark:text-sky-400', dotClass: 'bg-sky-500' }
   }
-  return { label: `Vence em ${diffDays}d`, color: 'bg-muted/50 text-muted-foreground border-border' }
+  return { label: `Vence em ${diffDays}d`, textClass: 'text-muted-foreground', dotClass: 'bg-muted-foreground' }
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -475,17 +475,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div>
               <div className="flex items-center justify-between mb-3 sm:mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
-                    <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  </div>
+                  <Wallet className="w-4 h-4 text-primary flex-shrink-0" />
                   <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     {displayTitle}
                   </span>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5 shadow-sm">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  <TrendingUp className="w-3 h-3" />
-                  Ativo
+                  <span>Ativo</span>
                 </span>
               </div>
 
@@ -500,7 +497,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                 {/* Saldo Previsto (com impacto das pendências do mês) */}
                 <div className="mt-2.5 flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-muted/50 border border-border text-xs">
+                  <div className="inline-flex items-center gap-1.5 text-xs">
                     <span className="text-muted-foreground font-medium">Saldo Previsto:</span>
                     <span
                       data-testid="projected-balance-value"
@@ -510,7 +507,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </span>
                   </div>
                   {projectedBalance !== displayBalance && (
-                    <span className="text-[11px] text-muted-foreground font-medium">
+                    <span className="text-[11px] text-muted-foreground font-medium tabular-nums">
                       {projectedBalance >= displayBalance
                         ? `(+${formatBRL(projectedBalance - displayBalance)} com pendências)`
                         : `(-${formatBRL(displayBalance - projectedBalance)} a liquidar)`}
@@ -521,13 +518,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {/* Balanço do Período (Proporção Receitas vs Despesas) */}
-            <div className="p-3.5 rounded-2xl bg-card/70 border border-border space-y-2.5">
+            <div className="pt-3 border-t border-border/60 space-y-2.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-muted-foreground font-medium">Resultado líquido do mês</span>
                 <span
                   data-testid="hero-net-result"
                   className={`font-bold tabular-nums ${
-                    displayIncome - displayExpense >= 0 ? 'text-primary' : 'text-rose-500 dark:text-rose-400'
+                    displayIncome - displayExpense >= 0 ? 'text-primary' : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >
                   {displayIncome - displayExpense >= 0 ? '+' : ''}
@@ -555,7 +552,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 )}
               </div>
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span>
+                <span className="tabular-nums">
                   {displayIncome > 0
                     ? `${Math.max(0, Math.round(((displayIncome - displayExpense) / displayIncome) * 100))}% de margem livre`
                     : 'Sem receitas registradas'}
@@ -569,35 +566,31 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {/* Resumo de Entradas e Saídas - Grid Adaptável com Proteção contra Achatamento */}
-            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-4 pt-3.5 border-t border-border">
-              <div className="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl bg-card border border-border backdrop-blur-md min-w-0">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary flex-shrink-0">
-                  <ArrowDownLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </div>
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-4 pt-3 border-t border-border/60">
+              <div className="flex items-center gap-3 min-w-0">
+                <ArrowDownLeft className="w-4 h-4 text-primary flex-shrink-0" />
                 <div className="min-w-0 flex-1">
                   <span className="text-[11px] sm:text-xs text-muted-foreground block truncate">Receitas do Mês</span>
                   <span className="text-xs sm:text-base font-semibold text-primary block truncate tabular-nums">
                     <AnimatedNumber value={displayIncome} formatter={formatBRL} />
                   </span>
                   {pendingIncome > 0 && (
-                    <span className="text-[10px] text-primary/80 block truncate font-medium">
+                    <span className="text-[10px] text-primary/80 block truncate font-medium tabular-nums">
                       +{formatBRL(pendingIncome)} a receber
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl bg-card border border-border backdrop-blur-md min-w-0">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 dark:text-rose-400 flex-shrink-0">
-                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </div>
+              <div className="flex items-center gap-3 min-w-0 xs:border-l xs:border-border/60 xs:pl-4">
+                <ArrowUpRight className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
                 <div className="min-w-0 flex-1">
                   <span className="text-[11px] sm:text-xs text-muted-foreground block truncate">Despesas do Mês</span>
-                  <span className="text-xs sm:text-base font-semibold text-rose-500 dark:text-rose-400 block truncate tabular-nums">
+                  <span className="text-xs sm:text-base font-semibold text-rose-600 dark:text-rose-400 block truncate tabular-nums">
                     <AnimatedNumber value={displayExpense} formatter={formatBRL} />
                   </span>
                   {pendingExpense > 0 && (
-                    <span className="text-[10px] text-rose-500/80 dark:text-rose-400/80 block truncate font-medium">
+                    <span className="text-[10px] text-rose-600/80 dark:text-rose-400/80 block truncate font-medium tabular-nums">
                       {formatBRL(pendingExpense)} a pagar
                     </span>
                   )}
@@ -613,9 +606,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-xl bg-muted border border-border flex items-center justify-center text-primary">
-                  <Sparkles className="w-3.5 h-3.5" />
-                </div>
+                <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Visão Geral</h3>
                   <p className="text-[11px] text-muted-foreground">Compromissos e movimentações do período</p>
@@ -623,56 +614,50 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 border-t border-border/60 pt-3">
               {/* A Pagar (Despesas Pendentes) */}
-              <div data-testid="overview-card-payable" className="p-3 rounded-2xl bg-card border border-border flex flex-col justify-between min-w-0">
-                <div className="flex items-center justify-between mb-2">
+              <div data-testid="overview-card-payable" className="pr-3 pb-3 border-r border-b border-border/60 flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[11px] text-muted-foreground font-medium truncate">A Pagar</span>
-                  <span className="w-6 h-6 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 flex-shrink-0">
-                    <AlertCircle className="w-3 h-3" />
-                  </span>
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
                 </div>
                 <div>
-                  <span className="text-sm sm:text-base font-bold text-rose-400 block tabular-nums truncate">
+                  <span className="text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 block tabular-nums truncate">
                     <AnimatedNumber value={pendingExpense} formatter={formatBRL} />
                   </span>
-                  <span className="text-[10px] text-muted-foreground block truncate">
+                  <span className="text-[10px] text-muted-foreground block truncate tabular-nums">
                     {pendingExpenseCount} conta{pendingExpenseCount !== 1 ? 's' : ''} a vencer
                   </span>
                 </div>
               </div>
 
               {/* A Receber (Receitas Pendentes) */}
-              <div data-testid="overview-card-receivable" className="p-3 rounded-2xl bg-card border border-border flex flex-col justify-between min-w-0">
-                <div className="flex items-center justify-between mb-2">
+              <div data-testid="overview-card-receivable" className="pl-3 pb-3 border-b border-border/60 flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[11px] text-muted-foreground font-medium truncate">A Receber</span>
-                  <span className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary flex-shrink-0">
-                    <ArrowDownLeft className="w-3 h-3" />
-                  </span>
+                  <ArrowDownLeft className="w-4 h-4 text-primary flex-shrink-0" />
                 </div>
                 <div>
                   <span className="text-sm sm:text-base font-bold text-primary block tabular-nums truncate">
                     <AnimatedNumber value={pendingIncome} formatter={formatBRL} />
                   </span>
-                  <span className="text-[10px] text-muted-foreground block truncate">
+                  <span className="text-[10px] text-muted-foreground block truncate tabular-nums">
                     {pendingIncomeCount} entrada{pendingIncomeCount !== 1 ? 's' : ''} prevista{pendingIncomeCount !== 1 ? 's' : ''}
                   </span>
                 </div>
               </div>
 
               {/* Cartão de Crédito */}
-              <div data-testid="overview-card-credit-card" className="p-3 rounded-2xl bg-card border border-border flex flex-col justify-between min-w-0">
-                <div className="flex items-center justify-between mb-2">
+              <div data-testid="overview-card-credit-card" className="pr-3 pt-3 border-r border-border/60 flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[11px] text-muted-foreground font-medium truncate">Cartão de Crédito</span>
-                  <span className="w-6 h-6 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 flex-shrink-0">
-                    <CreditCard className="w-3 h-3" />
-                  </span>
+                  <CreditCard className="w-4 h-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />
                 </div>
                 <div>
                   <span className="text-sm sm:text-base font-bold text-foreground block tabular-nums truncate">
                     <AnimatedNumber value={creditCardTotal} formatter={formatBRL} />
                   </span>
-                  <span className="text-[10px] text-muted-foreground block truncate">
+                  <span className="text-[10px] text-muted-foreground block truncate tabular-nums">
                     {totalLinkedCards > 0
                       ? totalLinkedCards === 1
                         ? '1 cartão vinculado'
@@ -683,18 +668,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
 
               {/* Balanço de Transferências */}
-              <div data-testid="overview-card-transfers" className="p-3 rounded-2xl bg-card border border-border flex flex-col justify-between min-w-0">
-                <div className="flex items-center justify-between mb-2">
+              <div data-testid="overview-card-transfers" className="pl-3 pt-3 flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[11px] text-muted-foreground font-medium truncate">Transferências</span>
-                  <span className="w-6 h-6 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 flex-shrink-0">
-                    <ArrowLeftRight className="w-3 h-3" />
-                  </span>
+                  <ArrowLeftRight className="w-4 h-4 text-sky-600 dark:text-sky-400 flex-shrink-0" />
                 </div>
                 <div>
-                  <span className="text-sm sm:text-base font-bold text-blue-400 block tabular-nums truncate">
+                  <span className="text-sm sm:text-base font-bold text-sky-600 dark:text-sky-400 block tabular-nums truncate">
                     <AnimatedNumber value={transferTotal} formatter={formatBRL} />
                   </span>
-                  <span className="text-[10px] text-muted-foreground block truncate">
+                  <span className="text-[10px] text-muted-foreground block truncate tabular-nums">
                     {transferCount === 1 ? '1 transferência' : `${transferCount} transferências`}
                   </span>
                 </div>
@@ -956,8 +939,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <span>Futuras</span>
               {futureCount > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 bg-primary/20 text-primary rounded-full font-bold">
-                  {futureCount}
+                <span className="text-[11px] font-semibold tabular-nums text-primary">
+                  ({futureCount})
                 </span>
               )}
             </button>
@@ -981,59 +964,59 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   data-testid="transaction-item"
                   className="py-3 sm:py-3.5 flex items-center justify-between hover:bg-muted/40 px-2 rounded-xl transition-colors gap-3"
                 >
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <div
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-sm font-semibold flex-shrink-0 ${
-                        isIncome
-                          ? 'bg-primary/10 border-primary/20 text-primary'
-                          : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
-                      }`}
-                    >
-                      {isIncome ? (
-                        <ArrowDownLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-                      ) : (
-                        <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
-                      )}
-                    </div>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {isIncome ? (
+                      <ArrowDownLeft className="w-4 h-4 text-primary flex-shrink-0" />
+                    ) : (
+                      <ArrowUpRight className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-xs sm:text-sm font-medium text-foreground truncate">
                         {t.description || 'Transação sem descrição'}
                       </p>
-                      <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
-                        <span className="text-[11px] sm:text-xs text-muted-foreground whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-[11px] font-medium text-muted-foreground">
+                        <span className="whitespace-nowrap">
                           {formatTransactionDate(t.occurred_at)}
                         </span>
                         {t.category && (
-                          <span
-                            className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-md font-medium border truncate max-w-[120px]"
-                            style={{
-                              backgroundColor: t.category.color ? `${t.category.color}20` : 'rgba(255,255,255,0.05)',
-                              borderColor: t.category.color ? `${t.category.color}40` : 'rgba(255,255,255,0.1)',
-                              color: t.category.color || '#e5e7eb'
-                            }}
-                          >
-                            {t.category.name}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1.5 truncate max-w-[140px] text-foreground/80">
+                              <span
+                                className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                                style={{ backgroundColor: t.category.color || 'currentColor' }}
+                              />
+                              <span className="truncate">{t.category.name}</span>
+                            </span>
+                          </>
                         )}
-                        {/* Badges semânticas contextuais */}
+                        {/* Metadados contextuais discretos */}
                         {dueStatus && (
-                          <span
-                            className={`text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-md font-semibold border ${dueStatus.color}`}
-                          >
-                            {dueStatus.label}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className={`inline-flex items-center gap-1 ${dueStatus.textClass}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dueStatus.dotClass}`} />
+                              <span>{dueStatus.label}</span>
+                            </span>
+                          </>
                         )}
                         {t.installmentTotal && (
-                          <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-md font-medium bg-primary/10 border border-primary/20 text-primary flex items-center gap-1">
-                            <Layers className="w-2.5 h-2.5" />
-                            <span>{t.installmentCurrent || 1}/{t.installmentTotal}</span>
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 tabular-nums text-foreground/80">
+                              <Layers className="w-3 h-3" />
+                              <span>{t.installmentCurrent || 1}/{t.installmentTotal}</span>
+                            </span>
+                          </>
                         )}
                         {t.isRecurring && (
-                          <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-md font-medium bg-blue-500/10 border border-blue-500/20 text-blue-300 flex items-center gap-1">
-                            <Repeat className="w-2.5 h-2.5" />
-                            <span className="hidden xs:inline">Recorrente</span>
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400">
+                              <Repeat className="w-3 h-3" />
+                              <span className="hidden xs:inline">Recorrente</span>
+                            </span>
+                          </>
                         )}
                       </div>
                     </div>

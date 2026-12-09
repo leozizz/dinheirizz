@@ -121,4 +121,21 @@ describe('ForecastCard Component (TDD)', () => {
     const tabularElements = container.querySelectorAll('.tabular-nums')
     expect(tabularElements.length).toBeGreaterThanOrEqual(4)
   })
+
+  it('deve renderizar indicador de saúde sem glow, sem pill rounded-full com borda e sem halo blur-3xl (GH-#108)', () => {
+    vi.spyOn(useForecastModule, 'useForecast').mockReturnValue({
+      data: mockForecastSafe,
+      isLoading: false,
+      isError: false
+    } as unknown as ReturnType<typeof useForecastModule.useForecast>)
+
+    const { container } = renderComponent()
+
+    expect(container.querySelector('.blur-3xl')).toBeNull()
+    const statusLabel = screen.getByText('Tranquilo')
+    const statusWrapper = statusLabel.parentElement
+    expect(statusWrapper).not.toHaveClass('rounded-full')
+    expect(statusWrapper).not.toHaveClass('border')
+    expect(statusWrapper?.className ?? '').not.toContain('shadow-[0_0_')
+  })
 })

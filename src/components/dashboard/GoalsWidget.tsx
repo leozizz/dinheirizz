@@ -94,9 +94,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({
         data-testid="widget-goals-empty"
         className="glass-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-border space-y-4 text-center"
       >
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mx-auto">
-          <PiggyBank className="w-6 h-6" />
-        </div>
+        <PiggyBank className="w-6 h-6 text-primary mx-auto" />
         <div className="max-w-md mx-auto space-y-1">
           <h3 className="text-sm sm:text-base font-bold text-foreground font-display">
             Nenhuma caixinha criada
@@ -134,9 +132,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary flex-shrink-0">
-            <PiggyBank className="w-4 h-4" />
-          </div>
+          <PiggyBank className="w-4 h-4 text-primary flex-shrink-0" />
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">Caixinhas &amp; Metas</h3>
             <p className="text-xs text-muted-foreground font-tabular">
@@ -159,7 +155,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div className="divide-y divide-border/60 border-t border-border/60">
         {goals.map((goal) => {
           const isContributeOpen = activeContributeId === goal.id
           const isBusy = contributingGoalId === goal.id
@@ -173,22 +169,25 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({
             <div
               key={goal.id}
               data-testid={`goal-item-${goal.id}`}
-              className="p-3.5 rounded-2xl bg-muted/30 border border-border space-y-3"
+              className="py-3 last:pb-0 space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary flex-shrink-0">
+                  <span className="text-primary flex-shrink-0">
                     {renderGoalIcon(goal.icon)}
-                  </div>
+                  </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-semibold text-foreground truncate">
                         {goal.name}
                       </span>
                       {profileLabel && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                          {profileLabel}
-                        </span>
+                        <>
+                          <span aria-hidden="true" className="text-muted-foreground text-xs">·</span>
+                          <span className="text-[11px] font-medium text-muted-foreground">
+                            {profileLabel}
+                          </span>
+                        </>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground font-tabular">

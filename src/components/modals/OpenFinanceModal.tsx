@@ -27,6 +27,8 @@ export interface OpenFinanceModalProps {
   isOpen: boolean
   onClose: () => void
   profileId?: string | null
+  reconnectItemId?: string | null
+  reconnectInstitutionName?: string | null
   onConnected?: (summary: OpenFinanceSyncSummary) => void
 }
 
@@ -36,6 +38,8 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
   isOpen,
   onClose,
   profileId = null,
+  reconnectItemId = null,
+  reconnectInstitutionName = null,
   onConnected
 }) => {
   const {
@@ -57,6 +61,7 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
   const pluggyInstanceRef = useRef<PluggyConnect | null>(null)
 
   const isLiveMode = tokenData?.mode === 'production' || tokenData?.mode === 'live'
+  const isReconnectMode = Boolean(reconnectItemId)
 
   const handleClose = () => {
     void pluggyInstanceRef.current?.destroy?.()
@@ -136,6 +141,7 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
     try {
       const response = await createConnectToken({
         provider: 'pluggy',
+        ...(reconnectItemId ? { itemId: reconnectItemId } : {}),
         profileId
       })
       setTokenData(response)
@@ -149,15 +155,17 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
   const handleConfirmConnection = async () => {
     setErrorMessage(null)
     try {
-      const externalItemId = `sandbox-pluggy-${selectedInstitution.id}-${Date.now()}`
+      const externalItemId =
+        reconnectItemId || `sandbox-pluggy-${selectedInstitution.id}-${Date.now()}`
+      const targetInstitutionName = reconnectInstitutionName || selectedInstitution.name
       const result = await createConnection({
         provider: 'pluggy',
         externalItemId,
         institutionId: selectedInstitution.id,
-        institutionName: selectedInstitution.name,
+        institutionName: targetInstitutionName,
         profileId
       })
-      setConnectedInstitutionName(result.connection.institutionName || selectedInstitution.name)
+      setConnectedInstitutionName(result.connection.institutionName || targetInstitutionName)
       setSyncSummary(result.syncSummary)
       setStep('summary')
       if (onConnected) {
@@ -189,11 +197,17 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
                 id="open-finance-modal-title"
                 className="text-sm sm:text-base font-semibold text-foreground leading-snug"
               >
-                Conexão Open Finance Brasil
+                {isReconnectMode ? 'Atualizar conexão Open Finance' : 'Conexão Open Finance Brasil'}
               </h2>
               <p className="text-xs text-muted-foreground leading-snug">
-                {step === 'consent' && 'Etapa 1 de 3 · Autorização somente leitura'}
-                {step === 'connect' && 'Etapa 2 de 3 · Seleção de instituição'}
+                {step === 'consent' &&
+                  (isReconnectMode
+                    ? 'Etapa 1 de 3 · Verificação ou reconexão da conta'
+                    : 'Etapa 1 de 3 · Autorização somente leitura')}
+                {step === 'connect' &&
+                  (isReconnectMode
+                    ? 'Etapa 2 de 3 · Verificação no Pluggy Connect'
+                    : 'Etapa 2 de 3 · Seleção de instituição')}
                 {step === 'summary' && 'Etapa 3 de 3 · Sincronização concluída'}
               </p>
             </div>
@@ -228,12 +242,16 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
               <div className="p-4 rounded-xl bg-primary/10 border border-primary/25 space-y-2.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                   <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                  <span>Acesso estritamente Somente Leitura</span>
+                  <span>
+                    {isReconnectMode
+                      ? `Reconectar ${reconnectInstitutionName || 'instituição'}`
+                      : 'Acesso estritamente Somente Leitura'}
+                  </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  O Dinheirizz consulta apenas saldos, extratos e faturas de cartão via agregador
-                  regulado pelo Banco Central. Este consentimento é somente leitura e sem permissão
-                  de Pix, transferências ou movimentações financeiras.
+                  {isReconnectMode
+                    ? 'Confirme para abrir o Pluggy Connect e concluir a verificação adicional (MFA) ou renovar as credenciais de acesso somente leitura.'
+                    : 'O Dinheirizz consulta apenas saldos, extratos e faturas de cartão via agregador regulado pelo Banco Central. Este consentimento é somente leitura e sem permissão de Pix, transferências ou movimentações financeiras.'}
                 </p>
                 <div className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
                   <Lock className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -276,8 +294,8 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
               >
                 <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
-                  A sincronização está sujeita às regras, janelas de atualização do Open Finance
-                  Brasil e limites vigentes do Pluggy — atualmente{' '}
+                  A sincronização segue as janelas do Open Finance Brasil com atualização
+                  automática diária e limite vigente do Meu Pluggy — atualmente{' '}
                   <strong className="font-semibold text-foreground">
                     até 5 conexões (instituições/contas) por CPF
                   </strong>{' '}
@@ -444,7 +462,8 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <div>
                   <h3 className="text-xs font-semibold text-foreground">
-                    {connectedInstitutionName} conectado com sucesso
+                    {connectedInstitutionName}{' '}
+                    {isReconnectMode ? 'atualizado com sucesso' : 'conectado com sucesso'}
                   </h3>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
                     Consentimento somente leitura ativo e conciliação anti-duplicidade aplicada.

@@ -32,15 +32,20 @@ const STATUS_CONFIG: Record<
     label: 'Atualizando',
     badgeClass: 'bg-primary/15 text-primary border-primary/30'
   },
+  waiting_user_input: {
+    label: 'Aguardando verificação',
+    badgeClass:
+      'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35'
+  },
   login_error: {
     label: 'Erro de login',
     badgeClass:
-      'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+      'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
   },
   outdated: {
     label: 'Desatualizado',
     badgeClass:
-      'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+      'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
   },
   revoked: {
     label: 'Revogado',
@@ -74,6 +79,10 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
   } = useOpenFinance(profileId)
 
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [reconnectTarget, setReconnectTarget] = useState<{
+    itemId: string
+    institutionName: string
+  } | null>(null)
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null)
   const [syncingId, setSyncingId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{
@@ -81,15 +90,57 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
     message: string
   } | null>(null)
 
+  const handleOpenNewConnection = () => {
+    setReconnectTarget(null)
+    setIsModalOpen(true)
+  }
+
+  const handleOpenReconnect = (itemId: string, institutionName: string) => {
+    setReconnectTarget({ itemId, institutionName })
+    setIsModalOpen(true)
+  }
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false)
+    setReconnectTarget(null)
+  }
+
   const handleSync = async (connectionId: string) => {
     setFeedback(null)
     setSyncingId(connectionId)
     try {
       const res = await syncConnection(connectionId)
-      setFeedback({
-        type: 'success',
-        message: `Sincronização concluída: ${res.syncSummary.transactionsImported} transações importadas.`
-      })
+      if (res.status === 'waiting_user_input') {
+        setFeedback({
+          type: 'error',
+          message:
+            res.lastError ||
+            'O banco solicitou verificação adicional (MFA). Clique em "Resolver verificação".'
+        })
+      } else if (res.status === 'login_error' || res.status === 'outdated') {
+        setFeedback({
+          type: 'error',
+          message:
+            res.lastError ||
+            'Não foi possível atualizar a conexão. Tente reconectar sua conta.'
+        })
+      } else if (res.status === 'updating') {
+        setFeedback({
+          type: 'success',
+          message:
+            'Sincronização em andamento. Os dados serão atualizados assim que o banco concluir.'
+        })
+      } else if (res.lastError) {
+        setFeedback({
+          type: 'success',
+          message: `Sincronização parcial: ${res.syncSummary.transactionsImported} transações importadas. (${res.lastError})`
+        })
+      } else {
+        setFeedback({
+          type: 'success',
+          message: `Sincronização concluída: ${res.syncSummary.transactionsImported} transações importadas.`
+        })
+      }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Falha ao sincronizar conta.'
       setFeedback({ type: 'error', message: msg })
@@ -142,7 +193,7 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
         <button
           type="button"
           data-testid="open-finance-connect-btn"
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenNewConnection}
           className="min-h-[44px] px-3.5 py-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -157,8 +208,8 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            Integração oficial via Pluggy sujeita às regras do Open Finance Brasil e ao limite
-            vigente de{' '}
+            Integração oficial via Pluggy sujeita às regras do Open Finance Brasil, com
+            atualização automática diária e limite vigente de{' '}
             <strong className="font-semibold text-foreground">
               até 5 conexões (instituições/contas) por CPF
             </strong>{' '}
@@ -233,6 +284,7 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
                         {conn.institutionName}
                       </span>
                       <span
+                        data-testid={`open-finance-status-badge-${conn.id}`}
                         className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${statusCfg.badgeClass}`}
                       >
                         {statusCfg.label}
@@ -249,15 +301,66 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
                     <p className="text-[11px] text-muted-foreground">
                       Última sincronização: {formatLastSync(conn.lastSyncAt)}
                     </p>
-                    {conn.lastError && (
-                      <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                        {conn.lastError}
+                    {conn.status === 'updating' && (
+                      <p className="text-[11px] text-primary">
+                        Sincronização em andamento na instituição. Aguarde alguns instantes.
                       </p>
                     )}
+                    {conn.lastError ? (
+                      <p
+                        data-testid={`open-finance-connection-error-${conn.id}`}
+                        className="text-[11px] text-amber-700 dark:text-amber-400"
+                      >
+                        {conn.lastError}
+                      </p>
+                    ) : conn.status === 'waiting_user_input' ? (
+                      <p
+                        data-testid={`open-finance-connection-error-${conn.id}`}
+                        className="text-[11px] text-amber-700 dark:text-amber-400"
+                      >
+                        O banco solicitou uma verificação adicional (token/MFA) para continuar.
+                      </p>
+                    ) : conn.status === 'login_error' ? (
+                      <p
+                        data-testid={`open-finance-connection-error-${conn.id}`}
+                        className="text-[11px] text-amber-700 dark:text-amber-400"
+                      >
+                        Credenciais expiradas ou inválidas. Reconecte para retomar a sincronização.
+                      </p>
+                    ) : conn.status === 'outdated' ? (
+                      <p
+                        data-testid={`open-finance-connection-error-${conn.id}`}
+                        className="text-[11px] text-amber-700 dark:text-amber-400"
+                      >
+                        Conexão desatualizada. Sincronize novamente ou reconecte sua conta.
+                      </p>
+                    ) : null}
                   </div>
 
                   {conn.status !== 'revoked' && (
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {(conn.status === 'waiting_user_input' ||
+                        conn.status === 'login_error' ||
+                        conn.status === 'outdated') &&
+                        conn.provider !== 'belvo' && (
+                          <button
+                            type="button"
+                            data-testid={`open-finance-reconnect-${conn.id}`}
+                            onClick={() =>
+                              handleOpenReconnect(conn.externalItemId, conn.institutionName)
+                            }
+                            disabled={isCurrentSyncing || isRevoking}
+                            className="min-h-[44px] px-3 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 text-xs font-semibold transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>
+                              {conn.status === 'waiting_user_input'
+                                ? 'Resolver verificação'
+                                : 'Reconectar'}
+                            </span>
+                          </button>
+                        )}
+
                       <button
                         type="button"
                         data-testid={`open-finance-sync-btn-${conn.id}`}
@@ -343,8 +446,10 @@ export const OpenFinanceSettings: React.FC<OpenFinanceSettingsProps> = ({
 
       <OpenFinanceModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={handleCloseModal}
         profileId={profileId}
+        reconnectItemId={reconnectTarget?.itemId ?? null}
+        reconnectInstitutionName={reconnectTarget?.institutionName ?? null}
       />
     </div>
   )

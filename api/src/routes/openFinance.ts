@@ -3,13 +3,15 @@ import { eq, and, desc } from 'drizzle-orm'
 import { getDb } from '../db/client'
 import { openFinanceAccountLinks, openFinanceConnections } from '../db/schema'
 import type { AuthEnv } from '../middlewares/auth'
+import type { RuntimeEnv } from '../lib/env'
 import { parseProfileIdQuery, resolveUserProfileId } from '../lib/profileFilter'
 import {
   connectTokenRequestSchema,
   createConnectionRequestSchema,
   openFinanceProviderSchema,
   webhookEventSchema,
-  type OpenFinanceProvider
+  type OpenFinanceProvider,
+  type WebhookEventPayload
 } from '../schemas/openFinance'
 import {
   getOpenFinanceAdapter,
@@ -17,6 +19,8 @@ import {
   verifyHmacSha256Signature
 } from '../services/openFinance'
 import {
+  deleteOpenFinanceTransactions,
+  markOpenFinanceConnectionRevokedByItemId,
   mockOpenFinanceAccountLinksStore,
   mockOpenFinanceConnectionsStore,
   syncOpenFinanceConnection,
@@ -422,7 +426,8 @@ openFinanceRouter.post('/connections/:id/sync', async (c) => {
     return c.json(
       {
         connectionId,
-        status: 'active',
+        status: syncSummary.status ?? 'active',
+        lastError: syncSummary.lastError ?? null,
         lastSyncAt: new Date().toISOString(),
         syncSummary
       },
@@ -502,6 +507,74 @@ openFinanceRouter.delete('/connections/:id', async (c) => {
   }
 })
 
+const processPluggyWebhookEvent = async (
+  eventData: WebhookEventPayload,
+  env: RuntimeEnv | undefined
+): Promise<void> => {
+  const { event, itemId } = eventData
+
+  if (event === 'item/deleted') {
+    await markOpenFinanceConnectionRevokedByItemId(itemId)
+    return
+  }
+
+  const db = getDb()
+  let connInfo: { id: string; userId: string; provider: string; status: string } | undefined
+
+  if (!db) {
+    const conn = Array.from(mockOpenFinanceConnectionsStore.values()).find(
+      (item) => item.externalItemId === itemId
+    )
+    if (conn) {
+      connInfo = {
+        id: conn.id,
+        userId: conn.userId,
+        provider: conn.provider,
+        status: conn.status
+      }
+    }
+  } else {
+    const [conn] = await db
+      .select({
+        id: openFinanceConnections.id,
+        userId: openFinanceConnections.userId,
+        provider: openFinanceConnections.provider,
+        status: openFinanceConnections.status
+      })
+      .from(openFinanceConnections)
+      .where(eq(openFinanceConnections.externalItemId, itemId))
+      .limit(1)
+    connInfo = conn
+  }
+
+  if (!connInfo || connInfo.status === 'revoked' || connInfo.provider === 'belvo') {
+    return
+  }
+
+  if (event === 'transactions/deleted') {
+    const deletedIds =
+      eventData.deletedTransactionIds ?? eventData.transactionIds ?? []
+    if (deletedIds.length > 0) {
+      await deleteOpenFinanceTransactions({
+        userId: connInfo.userId,
+        externalTransactionIds: deletedIds
+      })
+    }
+    return
+  }
+
+  const parsedProv = openFinanceProviderSchema.safeParse(connInfo.provider)
+  const adapter = getOpenFinanceAdapter(
+    parsedProv.success ? parsedProv.data : 'sandbox',
+    env
+  )
+  await syncOpenFinanceConnection({
+    connectionId: connInfo.id,
+    userId: connInfo.userId,
+    adapter
+  })
+}
+
 // POST /api/v1/open-finance/webhook (Público, protegido por assinatura HMAC-SHA256)
 openFinanceRouter.post('/webhook', async (c) => {
   const rawBody = await c.req.text()
@@ -533,54 +606,32 @@ openFinanceRouter.post('/webhook', async (c) => {
     return c.json({ error: 'Evento de webhook inválido' }, 400)
   }
 
-  const { itemId } = parsedEvent.data
-  const db = getDb()
-
+  let execCtx: { waitUntil: (promise: Promise<unknown>) => void } | undefined
   try {
-    if (!db) {
-      const conn = Array.from(mockOpenFinanceConnectionsStore.values()).find(
-        (item) => item.externalItemId === itemId && item.status !== 'revoked'
-      )
-      if (conn && conn.provider !== 'belvo') {
-        const parsedProv = openFinanceProviderSchema.safeParse(conn.provider)
-        const adapter = getOpenFinanceAdapter(
-          parsedProv.success ? parsedProv.data : 'sandbox',
-          c.env
-        )
-        await syncOpenFinanceConnection({
-          connectionId: conn.id,
-          userId: conn.userId,
-          adapter
-        })
-      }
-      return c.json({ received: true, processed: true }, 200)
-    }
-
-    const [conn] = await db
-      .select()
-      .from(openFinanceConnections)
-      .where(eq(openFinanceConnections.externalItemId, itemId))
-      .limit(1)
-
-    if (conn && conn.status !== 'revoked' && conn.provider !== 'belvo') {
-      const parsedProv = openFinanceProviderSchema.safeParse(conn.provider)
-      const adapter = getOpenFinanceAdapter(
-        parsedProv.success ? parsedProv.data : 'sandbox',
-        c.env
-      )
-      await syncOpenFinanceConnection({
-        connectionId: conn.id,
-        userId: conn.userId,
-        adapter
-      })
-    }
-
-    return c.json({ received: true, processed: true }, 200)
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Erro desconhecido'
-    return c.json(
-      { error: 'Falha ao processar webhook Open Finance', details: message },
-      500
-    )
+    execCtx = c.executionCtx
+  } catch {
+    execCtx = undefined
   }
+
+  const workPromise = processPluggyWebhookEvent(parsedEvent.data, c.env).catch(
+    (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Erro ao processar webhook'
+      return msg
+    }
+  )
+
+  if (execCtx && typeof execCtx.waitUntil === 'function') {
+    execCtx.waitUntil(workPromise)
+  } else {
+    await workPromise
+  }
+
+  return c.json(
+    {
+      received: true,
+      processed: true,
+      event: parsedEvent.data.event
+    },
+    200
+  )
 })

@@ -5,6 +5,7 @@ export type OpenFinanceCreateProvider = 'pluggy' | 'sandbox'
 export type OpenFinanceStatus =
   | 'active'
   | 'updating'
+  | 'waiting_user_input'
   | 'login_error'
   | 'outdated'
   | 'revoked'
@@ -39,6 +40,8 @@ export interface OpenFinanceSyncSummary {
   transactionsImported: number
   duplicatesSkipped: number
   reconciledCount: number
+  status?: OpenFinanceStatus
+  lastError?: string | null
 }
 
 export interface ConnectTokenRequestInput {
@@ -72,6 +75,7 @@ export interface CreateConnectionResponse {
 export interface SyncConnectionResponse {
   connectionId: string
   status: OpenFinanceStatus
+  lastError?: string | null
   lastSyncAt: string
   syncSummary: OpenFinanceSyncSummary
 }

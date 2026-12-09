@@ -297,6 +297,41 @@ describe('OpenFinance Frontend (TDD)', () => {
         expect(alert.textContent).toContain('Falha ao autenticar no banco selecionado')
       })
     })
+
+    it('em modo reconexão/MFA envia itemId para createConnectToken e inicia Pluggy Connect', async () => {
+      mockHookState.createConnectToken = vi.fn().mockResolvedValue({
+        connectToken: 'mfa-connect-token-777',
+        provider: 'pluggy',
+        mode: 'production',
+        consentScope: 'read_only',
+        expiresAt: '2026-11-25T12:00:00.000Z'
+      })
+
+      render(
+        <OpenFinanceModal
+          isOpen={true}
+          onClose={vi.fn()}
+          reconnectItemId="item-mfa-123"
+          reconnectInstitutionName="Banco Inter"
+        />
+      )
+
+      expect(screen.getByText(/Banco Inter/i)).toBeInTheDocument()
+      fireEvent.click(screen.getByTestId('open-finance-consent-continue-btn'))
+
+      await waitFor(() => {
+        expect(mockHookState.createConnectToken).toHaveBeenCalledWith({
+          provider: 'pluggy',
+          itemId: 'item-mfa-123',
+          profileId: null
+        })
+      })
+
+      await waitFor(() => {
+        expect(screen.getByTestId('open-finance-pluggy-widget-container')).toBeInTheDocument()
+      })
+      expect(lastPluggyOptions?.connectToken).toBe('mfa-connect-token-777')
+    })
   })
 
   describe('OpenFinanceSettings', () => {
@@ -361,6 +396,90 @@ describe('OpenFinance Frontend (TDD)', () => {
 
       expect(screen.getByTestId('open-finance-empty-state')).toBeInTheDocument()
       expect(screen.getByTestId('open-finance-connect-btn')).toBeInTheDocument()
+    })
+
+    it('exibe status waiting_user_input, aviso de sincronização parcial e abre reconexão/MFA com itemId', async () => {
+      mockHookState.connections = [
+        {
+          id: 'conn-mfa',
+          provider: 'pluggy',
+          externalItemId: 'item-pluggy-mfa-1',
+          institutionId: '077',
+          institutionName: 'Inter',
+          institutionLogoUrl: null,
+          status: 'waiting_user_input',
+          consentScope: 'read_only',
+          consentExpiresAt: '2027-11-21T11:15:00.000Z',
+          lastSyncAt: '2026-11-21T11:15:00.000Z',
+          lastError: 'Informe o token enviado por SMS para concluir a atualização.',
+          linkedAccounts: []
+        },
+        {
+          id: 'conn-partial',
+          provider: 'pluggy',
+          externalItemId: 'item-pluggy-partial-2',
+          institutionId: '341',
+          institutionName: 'Itaú',
+          institutionLogoUrl: null,
+          status: 'active',
+          consentScope: 'read_only',
+          consentExpiresAt: '2027-11-21T11:15:00.000Z',
+          lastSyncAt: '2026-11-21T11:15:00.000Z',
+          lastError: 'Sincronização parcial: faturas de cartão indisponíveis no momento.',
+          linkedAccounts: []
+        }
+      ]
+      mockHookState.total = 2
+
+      render(<OpenFinanceSettings />)
+
+      expect(screen.getByText('Aguardando verificação')).toBeInTheDocument()
+      expect(
+        screen.getByText('Informe o token enviado por SMS para concluir a atualização.')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('Sincronização parcial: faturas de cartão indisponíveis no momento.')
+      ).toBeInTheDocument()
+
+      const reconnectBtn = screen.getByTestId('open-finance-reconnect-conn-mfa')
+      expect(reconnectBtn).toBeInTheDocument()
+      fireEvent.click(reconnectBtn)
+
+      expect(screen.getByTestId('open-finance-modal')).toBeInTheDocument()
+      fireEvent.click(screen.getByTestId('open-finance-consent-continue-btn'))
+
+      await waitFor(() => {
+        expect(mockHookState.createConnectToken).toHaveBeenCalledWith({
+          provider: 'pluggy',
+          itemId: 'item-pluggy-mfa-1',
+          profileId: null
+        })
+      })
+    })
+
+    it('exibe feedback adequado quando sincronização manual retorna waiting_user_input', async () => {
+      mockHookState.syncConnection = vi.fn().mockResolvedValue({
+        connectionId: 'conn-1',
+        status: 'waiting_user_input',
+        lastError: 'Token MFA exigido pela instituição.',
+        lastSyncAt: '2026-11-21T11:25:00.000Z',
+        syncSummary: {
+          accountsLinked: 1,
+          transactionsImported: 0,
+          duplicatesSkipped: 0,
+          reconciledCount: 0,
+          status: 'waiting_user_input',
+          lastError: 'Token MFA exigido pela instituição.'
+        }
+      })
+
+      render(<OpenFinanceSettings />)
+      fireEvent.click(screen.getByTestId('open-finance-sync-btn-conn-1'))
+
+      await waitFor(() => {
+        const feedback = screen.getByTestId('open-finance-settings-feedback')
+        expect(feedback.textContent).toContain('Token MFA exigido pela instituição.')
+      })
     })
   })
 })

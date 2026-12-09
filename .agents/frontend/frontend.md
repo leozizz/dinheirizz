@@ -13,6 +13,7 @@
    - Copy clara e natural em Português (`unslop-copy`), sem jargões artificiais de IA ou poluição de emojis/badges genéricos.
 3. **Estado, Cache & Formulários:** Gerenciar dados remotos via `@tanstack/react-query` (`tanstack-query-best-practices`) e formulários com `react-hook-form` + `zod`.
 4. **Acessibilidade & Testabilidade:** Garantir `data-testid` em **todos** os botões, inputs e seletores interativos, `aria-label` adequado, contraste WCAG AA e touch targets >= 44x44px em mobile.
+5. **Open Finance (Pluggy):** Em fluxos de conexão/MFA (`pluggy-connect-sdk`), seguir `pluggy-integration`, `pluggy-open-finance` e o MCP `pluggy-docs` (escopo **Meu Pluggy Personal Use**). A skill `pluggy-cordova` não se aplica ao runtime PWA React 19.
 
 ---
 

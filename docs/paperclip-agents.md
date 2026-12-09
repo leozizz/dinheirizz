@@ -49,15 +49,18 @@ flowchart LR
 
 ## 3. Catálogo de Skills por Especialidade (`.skills/`)
 
-Todas as 49 skills locais em `.skills/` estão importadas na empresa Paperclip (`POST /api/companies/7cc4de9e-1eb0-44ea-8d5b-43d3d0d91655/skills/import`):
+Todas as 54 skills locais em `.skills/` estão importadas na empresa Paperclip (`POST /api/companies/7cc4de9e-1eb0-44ea-8d5b-43d3d0d91655/skills/import`):
 
-- **Tech Lead (`11` skills):** `agent-standards`, `clean-architecture`, `clean-code`, `best-practices`, `code-review`, `refactoring`, `security-audit`, `product-specs`, `zod`, `supabase-postgres-best-practices`, `vercel-react-best-practices`
-- **PM (`6` skills):** `product-specs`, `user-stories`, `agent-standards`, `find-skills`, `unslop-copy`, `design-system`
-- **Backend (`14` skills):** `agent-standards`, `clean-architecture`, `clean-code`, `best-practices`, `refactoring`, `hono-skill`, `drizzle-orm`, `supabase`, `supabase-postgres-best-practices`, `zod`, `resend`, `cloudflare`, `security-audit`, `vitest-testing`
-- **Frontend (`16` skills):** `agent-standards`, `clean-code`, `best-practices`, `vercel-react-best-practices`, `vercel-composition-patterns`, `tanstack-query-best-practices`, `tailwind-v4-shadcn`, `shadcn-ui`, `zod`, `frontend-design`, `ui-styling`, `design-system`, `unslop`, `unslop-copy`, `accessibility`, `vitest-testing`
+- **Tech Lead (`14` skills):** `agent-standards`, `clean-architecture`, `clean-code`, `best-practices`, `code-review`, `refactoring`, `security-audit`, `product-specs`, `zod`, `supabase-postgres-best-practices`, `vercel-react-best-practices`, `pluggy-doctor`, `pluggy-integration`, `pluggy-open-finance`
+- **PM (`8` skills):** `product-specs`, `user-stories`, `agent-standards`, `find-skills`, `unslop-copy`, `design-system`, `pluggy-open-finance`, `pluggy-integration`
+- **Backend (`18` skills):** `agent-standards`, `clean-architecture`, `clean-code`, `best-practices`, `refactoring`, `hono-skill`, `drizzle-orm`, `supabase`, `supabase-postgres-best-practices`, `zod`, `resend`, `cloudflare`, `security-audit`, `vitest-testing`, `pluggy-doctor`, `pluggy-integration`, `pluggy-open-finance`, `pluggy-payments` *(documentada para escopo futuro; sem iniciação de pagamentos no escopo atual)*
+- **Frontend (`18` skills):** `agent-standards`, `clean-code`, `best-practices`, `vercel-react-best-practices`, `vercel-composition-patterns`, `tanstack-query-best-practices`, `tailwind-v4-shadcn`, `shadcn-ui`, `zod`, `frontend-design`, `ui-styling`, `design-system`, `unslop`, `unslop-copy`, `accessibility`, `vitest-testing`, `pluggy-integration`, `pluggy-open-finance` *(nota: `pluggy-cordova` permanece catalogada apenas para referência, não aplicável ao PWA React 19)*
 - **UX Reviewer (`14` skills):** `unslop`, `ui-anti-slop`, `ui-visual-critic`, `ui-visual-qa`, `ui-preflight`, `impeccable`, `unslop-copy`, `ui-ux-pro-max`, `frontend-design`, `design-system`, `web-design-guidelines`, `brand`, `playwright-cli`, `playwright-skill`
-- **QA (`12` skills):** `agent-standards`, `vitest-testing`, `playwright-cli`, `playwright-skill`, `accessibility`, `accessibility-auditor`, `core-web-vitals`, `performance`, `web-quality-audit`, `web-design-guidelines`, `ui-visual-qa`, `security-audit`
-- **DevOps (`6` skills):** `agent-standards`, `cloudflare`, `github-actions`, `security-audit`, `performance`, `core-web-vitals`
+- **QA (`15` skills):** `agent-standards`, `vitest-testing`, `playwright-cli`, `playwright-skill`, `accessibility`, `accessibility-auditor`, `core-web-vitals`, `performance`, `web-quality-audit`, `web-design-guidelines`, `ui-visual-qa`, `security-audit`, `pluggy-doctor`, `pluggy-integration`, `pluggy-open-finance`
+- **DevOps (`7` skills):** `agent-standards`, `cloudflare`, `github-actions`, `security-audit`, `performance`, `core-web-vitals`, `pluggy-integration`
+
+> **Regra Obrigatória Open Finance (Pluggy / Meu Pluggy Personal Use):**
+> Em qualquer tarefa envolvendo Open Finance / Pluggy, os agentes devem consultar o **MCP `pluggy-docs`** em tempo real (com fallback oficial para `https://docs.pluggy.ai/llms.txt` / `https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use` caso o MCP não esteja conectado) e executar auditoria com a skill **`pluggy-doctor`** antes de finalizar ou aprovar o PR. As skills `pluggy-cordova` e `pluggy-payments` ficam documentadas no catálogo `.skills/`, porém fora do escopo de runtime PWA/pagamentos atual.
 
 ---
 

@@ -17,6 +17,7 @@
    - Verificar existência de `data-testid` nos elementos interativos da entrega e ausência de erros no console (`browser_console_messages`) ou falhas 5xx de rede (`browser_network_requests`).
 4. **Acessibilidade (WCAG AA) & Web Vitals:**
    - Navegação por teclado (`Tab`, `Enter`, `Escape`), contraste mínimo 4.5:1 em ambos os temas suportados, touch targets >= 44x44px e sem regressão de LCP/CLS.
+5. **Gate Open Finance (Pluggy):** Em entregas que envolvam Open Finance, executar diagnóstico **`pluggy-doctor`** validado contra o **MCP `pluggy-docs`** (com `pluggy-integration` e `pluggy-open-finance`), exigindo zero apontamentos críticos (`❌`).
 
 ---
 

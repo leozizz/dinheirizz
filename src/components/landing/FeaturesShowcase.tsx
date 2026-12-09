@@ -177,6 +177,7 @@ export const FeaturesShowcase: React.FC<FeaturesShowcaseProps> = ({ onExploreDem
                 <div className="pt-4">
                   <button
                     type="button"
+                    data-testid="landing-showcase-demo-btn"
                     onClick={onExploreDemo}
                     className="min-h-[44px] h-11 px-5 rounded-xl bg-muted/50 hover:bg-muted border border-border text-foreground font-medium text-xs sm:text-sm inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
                   >

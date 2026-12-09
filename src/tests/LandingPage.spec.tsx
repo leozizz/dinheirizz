@@ -16,6 +16,14 @@ describe('Landing Page Institucional (WelcomeScreen & Submódulos)', () => {
     expect(within(header).getByTestId('welcome-pwa-btn')).toBeInTheDocument()
     expect(within(header).queryByText('v2.0')).not.toBeInTheDocument()
     expect(screen.getAllByText('Dinheirizz').length).toBeGreaterThanOrEqual(1)
+    const nav = within(header).getByRole('navigation', { name: /navegação institucional/i })
+    expect(nav.className).toContain('hidden')
+    expect(nav.className).toContain('lg:flex')
+    within(nav)
+      .getAllByRole('link')
+      .forEach((link) => {
+        expect(link.className).toContain('whitespace-nowrap')
+      })
 
     // Hero Section
     const heroHeading = screen.getByRole('heading', {
@@ -122,6 +130,8 @@ describe('Landing Page Institucional (WelcomeScreen & Submódulos)', () => {
       screen.getByTestId('landing-tab-pix'),
       screen.getByTestId('landing-tab-ai'),
       screen.getByTestId('landing-tab-transactions'),
+      screen.getByTestId('landing-showcase-demo-btn'),
+      screen.getByTestId('landing-footer-login-btn'),
     ]
 
     buttons.forEach((btn) => {

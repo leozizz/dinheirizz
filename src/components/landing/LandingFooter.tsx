@@ -61,6 +61,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onGoToLogin }) => 
                   <li>
                     <button
                       type="button"
+                      data-testid="landing-footer-login-btn"
                       onClick={onGoToLogin}
                       className="hover:text-foreground transition-colors cursor-pointer text-left min-h-[44px] flex items-center"
                     >

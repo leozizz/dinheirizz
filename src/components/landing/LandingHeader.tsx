@@ -82,32 +82,32 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onGoToLogin }) => 
       <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-background/80 border-b border-border transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
           {/* Brand / Logo */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <div className="w-10 h-10 shrink-0 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">
               <Wallet className="w-5 h-5 text-primary" />
             </div>
-            <span className="text-lg sm:text-xl font-semibold tracking-tight text-foreground font-display truncate">
+            <span className="text-lg sm:text-xl font-semibold tracking-tight text-foreground font-display whitespace-nowrap">
               Dinheirizz
             </span>
           </div>
 
           {/* Anchors Navigation for Desktop */}
-          <nav aria-label="Navegação institucional" className="hidden md:flex items-center gap-8">
+          <nav aria-label="Navegação institucional" className="hidden lg:flex items-center gap-8">
             <a
               href="#recursos"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center whitespace-nowrap"
             >
               Recursos
             </a>
             <a
               href="#seguranca"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center whitespace-nowrap"
             >
               Segurança & Infra
             </a>
             <a
               href="#tecnologia"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] flex items-center whitespace-nowrap"
             >
               Tecnologia
             </a>

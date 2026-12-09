@@ -24,6 +24,7 @@ describe('App Component (Dinheirizz 2.0 Frontend)', () => {
 
     expect(await screen.findByPlaceholderText('seu@email.com')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument()
+    expect(screen.getByTestId('login-back-btn')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /voltar/i })).toBeInTheDocument()
   })
 

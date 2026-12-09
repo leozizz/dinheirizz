@@ -58,6 +58,26 @@ No **Supabase Dashboard > Project Settings**:
 > [!NOTE]
 > **Nota Arquitetural (`SUPABASE_JWKS_URL`):** O BFF emite seus próprios tokens `HS256` assinados com `JWT_SECRET`. Caso no futuro o Dinheirizz passe a validar tokens emitidos diretamente pelo Supabase Auth (assimétricos `ES256`/`RS256`), recomenda-se adotar `SUPABASE_JWKS_URL` (`https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`) eliminando a dependência de segredo compartilhado.
 
+### Como gerar o `JWT_SECRET` (e outros segredos de 32+ caracteres)
+O `JWT_SECRET` (assim como `AI_ENCRYPTION_KEY` e `PLUGGY_WEBHOOK_SECRET`) exige uma string aleatória gerada por CSPRNG com pelo menos **32 caracteres** (recomendado: 256 bits / 32 bytes de entropia). **Gere um valor exclusivo para cada variável** e nunca reutilize a mesma chave entre ambientes ou serviços.
+
+- **Node.js (multiplataforma — já disponível no projeto):**
+  ```bash
+  node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+  ```
+- **OpenSSL (Linux, macOS ou Git Bash no Windows):**
+  ```bash
+  openssl rand -base64 32
+  ```
+- **PowerShell (nativo no Windows, via .NET CSPRNG):**
+  ```powershell
+  $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+  ```
+- **Alternativa sem terminal:** utilize o gerador de senhas/segredos de um cofre confiável (1Password, Bitwarden, KeePassXC) com pelo menos 43–64 caracteres aleatórios e salve diretamente no cofre.
+
+> [!CAUTION]
+> Nunca versione esses valores no Git (`.env` deve permanecer no `.gitignore`) e nunca exponha `JWT_SECRET` ou `AI_ENCRYPTION_KEY` com prefixo `VITE_`. Ao rotacionar `JWT_SECRET` em produção, todas as sessões ativas serão invalidadas e os usuários precisarão fazer login novamente.
+
 ### Sincronização do Banco de Dados (13 Migrações)
 Todas as 13 migrações (`0000_lively_mystique` até `0011_personal_api_tokens`) estão registradas em `drizzle/meta/_journal.json`:
 ```bash

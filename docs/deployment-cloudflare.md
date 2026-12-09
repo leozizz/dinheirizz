@@ -86,7 +86,7 @@ Configure todas as variáveis sensíveis como **Secret (Encrypt)** no painel da 
 | `SUPABASE_URL` | **SIM** | Não | URL do projeto Supabase (`https://<ref>.supabase.co`). Obrigatória para `signup`, `login` e `reset-password`. |
 | `SUPABASE_SECRET_KEY` | **SIM** | **SIM** | Chave secreta moderna do Supabase (`sb_secret_...`). **Obrigatória** para `/api/v1/auth/signup` e `/reset-password` via Admin API (fallback legado: `SUPABASE_SERVICE_ROLE_KEY`). |
 | `SUPABASE_PUBLISHABLE_KEY` | **SIM** | Não | Chave pública moderna do Supabase (`sb_publishable_...`) usada em fluxos de login/refresh (fallback legado: `SUPABASE_ANON_KEY`). |
-| `JWT_SECRET` | **SIM** | **SIM** | Segredo canônico do BFF (32+ chars) para assinatura/validação de tokens HS256. Se ausente em produção (e sem o legado `SUPABASE_JWT_SECRET`), lança erro `500`. |
+| `JWT_SECRET` | **SIM** | **SIM** | Segredo canônico do BFF (32+ chars) para assinatura/validação de tokens HS256. Se ausente em produção (e sem o legado `SUPABASE_JWT_SECRET`), lança erro `500`. Veja [como gerar](./external-integrations-guide.md#como-gerar-o-jwt_secret-e-outros-segredos-de-32-caracteres). |
 
 #### B. E-mails Transacionais — Resend (Obrigatório para Cadastro e Recuperação)
 

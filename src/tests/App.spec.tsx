@@ -6,10 +6,15 @@ import App from '../App'
 describe('App Component (Dinheirizz 2.0 Frontend)', () => {
   it('deve renderizar a tela de Boas-Vindas inicialmente quando deslogado', async () => {
     render(<App />)
-    expect(await screen.findByText(/dinheirizz 2\.0 pwa/i)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /controle financeiro inteligente/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /controle financeiro pessoal e empresarial sem ruído/i,
+      }),
+    ).toBeInTheDocument()
     expect(screen.getByTestId('welcome-login-btn')).toBeInTheDocument()
     expect(screen.getByTestId('welcome-demo-btn')).toBeInTheDocument()
+    expect(screen.getByTestId('welcome-pwa-btn')).toBeInTheDocument()
   })
 
   it('deve navegar para a tela de Login ao clicar em Acessar minha conta', async () => {
@@ -19,6 +24,7 @@ describe('App Component (Dinheirizz 2.0 Frontend)', () => {
 
     expect(await screen.findByPlaceholderText('seu@email.com')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument()
+    expect(screen.getByTestId('login-back-btn')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /voltar/i })).toBeInTheDocument()
   })
 

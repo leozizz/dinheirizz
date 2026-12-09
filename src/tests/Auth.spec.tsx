@@ -117,18 +117,21 @@ describe('Auth & LoginScreen with BFF-Driven Auth (Zero Frontend Supabase)', () 
     })
   })
 
-  it('deve renderizar a tela de login com formulário e botões sociais quando deslogado', async () => {
+  it('deve renderizar a tela de login com formulário, branding limpo e sem placeholders OAuth inativos', async () => {
     render(
       <AuthProvider>
         <TestConsumer />
       </AuthProvider>
     )
 
-    expect(screen.getByText('Dinheirizz')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 1, name: 'Dinheirizz' })
+    expect(heading).toBeInTheDocument()
+    expect(heading.className).not.toMatch(/font-extrabold/)
     expect(screen.getByPlaceholderText('seu@email.com')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /google/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /apple/i })).toBeInTheDocument()
+    expect(screen.queryByTestId('oauth-google-btn')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('oauth-apple-btn')).not.toBeInTheDocument()
+    expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument()
   })
 
   it('deve permitir alternar entre abas de Login e Cadastro', async () => {
@@ -171,45 +174,20 @@ describe('Auth & LoginScreen with BFF-Driven Auth (Zero Frontend Supabase)', () 
     })
   })
 
-  it('deve renderizar os botões Google e Apple bloqueados com indicação "Em breve" e acessíveis', async () => {
+  it('não deve renderizar subtítulo com ponto final nem botões OAuth inativos na LoginScreen', async () => {
     render(
       <AuthProvider>
         <TestConsumer />
       </AuthProvider>
     )
 
-    const googleBtn = screen.getByTestId('oauth-google-btn')
-    const appleBtn = screen.getByTestId('oauth-apple-btn')
-
-    expect(googleBtn).toBeDisabled()
-    expect(googleBtn).toHaveAttribute('aria-disabled', 'true')
-    expect(googleBtn).toHaveAttribute('aria-label', 'Entrar com conta Google — Em breve')
-    expect(googleBtn.textContent).toContain('Em breve')
-
-    expect(appleBtn).toBeDisabled()
-    expect(appleBtn).toHaveAttribute('aria-disabled', 'true')
-    expect(appleBtn).toHaveAttribute('aria-label', 'Entrar com conta Apple — Em breve')
-    expect(appleBtn.textContent).toContain('Em breve')
-  })
-
-  it('não deve disparar requisição OAuth ao clicar nos botões Google ou Apple bloqueados', async () => {
-    render(
-      <AuthProvider>
-        <TestConsumer />
-      </AuthProvider>
-    )
-
-    const googleBtn = screen.getByTestId('oauth-google-btn')
-    const appleBtn = screen.getByTestId('oauth-apple-btn')
-
-    fireEvent.click(googleBtn)
-    fireEvent.click(appleBtn)
-
-    await waitFor(() => {
-      const fetchCalls = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.map((call) => String(call[0]))
-      expect(fetchCalls.some((url) => url.includes('/api/v1/auth/oauth/google'))).toBe(false)
-      expect(fetchCalls.some((url) => url.includes('/api/v1/auth/oauth/apple'))).toBe(false)
-    })
+    expect(screen.queryByTestId('oauth-google-btn')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('oauth-apple-btn')).not.toBeInTheDocument()
+    expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Controle financeiro com máxima fluidez e presença\./i)).not.toBeInTheDocument()
+    const subtitle = screen.getByText(/Entre na sua conta ou crie um novo perfil/i)
+    expect(subtitle).toBeInTheDocument()
+    expect(subtitle.textContent?.trim().endsWith('.')).toBe(false)
   })
 
   it('deve trocar token retornado na URL por sessão BFF e persistir sessão', async () => {

@@ -1126,8 +1126,10 @@ const MainApp = () => {
           <React.Suspense fallback={<ModalSuspenseFallback message="Carregando tela de login..." />}>
             <div className="relative">
               <button
+                type="button"
+                data-testid="login-back-btn"
                 onClick={() => setUnauthView('welcome')}
-                className="fixed top-4 left-4 sm:top-6 sm:left-6 z-50 min-h-[40px] px-3.5 py-2.5 rounded-xl bg-card/80 hover:bg-card text-foreground text-xs font-semibold backdrop-blur-md border border-border cursor-pointer transition-all shadow-lg flex items-center gap-1.5 active:scale-95"
+                className="fixed top-4 left-4 sm:top-6 sm:left-6 z-50 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-card/80 hover:bg-card text-foreground text-xs font-semibold backdrop-blur-md border border-border cursor-pointer transition-all shadow-lg flex items-center gap-1.5 active:scale-95"
               >
                 ← Voltar
               </button>

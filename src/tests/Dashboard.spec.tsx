@@ -804,6 +804,46 @@ describe('Dashboard & QuickActions (TDD)', () => {
     expect(screen.queryByTestId('bento-slot-accounts-cards')).not.toBeInTheDocument()
     expect(screen.getByTestId('bento-slot-budgets-ai')).toHaveClass('lg:col-span-12')
   })
+
+  it('deve eliminar Card-ception, caixas atrás de ícones e pills decorativos no Saldo Total, Visão Geral e Movimentações (GH-#108)', () => {
+    const { container } = render(
+      <Dashboard
+        totalBalance={5000}
+        totalIncome={8000}
+        totalExpense={3000}
+        transactions={mockTransactions}
+        onActionClick={vi.fn()}
+      />
+    )
+
+    // Saldo Total: sem sub-cards aninhados (bg-card + border) nem pill rounded-full com borda em "Ativo"
+    const heroSlot = screen.getByTestId('bento-slot-hero')
+    expect(heroSlot.querySelectorAll('.bg-card.border').length).toBe(0)
+    const ativoLabel = screen.getByText('Ativo')
+    expect(ativoLabel.closest('span')).not.toHaveClass('rounded-full')
+    expect(ativoLabel.closest('span')).not.toHaveClass('border')
+
+    // Visão Geral: células planas sem sub-cards bg-card + border
+    const overviewIds = [
+      'overview-card-payable',
+      'overview-card-receivable',
+      'overview-card-credit-card',
+      'overview-card-transfers'
+    ]
+    overviewIds.forEach((id) => {
+      const cell = screen.getByTestId(id)
+      expect(cell).not.toHaveClass('bg-card')
+      expect(cell).not.toHaveClass('rounded-2xl')
+    })
+
+    // Movimentações: ícones 16px sem container colorido w-9 h-9 rounded-xl
+    const txItems = screen.getAllByTestId('transaction-item')
+    expect(txItems.length).toBeGreaterThan(0)
+    txItems.forEach((item) => {
+      expect(item.querySelector('.w-9.h-9.rounded-xl')).toBeNull()
+    })
+    expect(container.querySelectorAll('.bg-emerald-500\\/10, .bg-rose-500\\/10').length).toBe(0)
+  })
 })
 
 

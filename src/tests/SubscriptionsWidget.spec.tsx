@@ -208,4 +208,28 @@ describe('SubscriptionsWidget Component (TDD)', () => {
     expect(screen.queryByTestId('subscription-confirm-btn-spotify')).not.toBeInTheDocument()
     expect(screen.getByText('Confirmada')).toBeInTheDocument()
   })
+
+  it('deve renderizar assinaturas sem sub-cards rounded-2xl border e sem pills decorativos em alertas (GH-#108)', () => {
+    const { container } = render(
+      <SubscriptionsWidget
+        subscriptions={mockSubscriptions}
+        summary={mockSummary}
+        onConfirm={vi.fn()}
+        onIgnore={vi.fn()}
+      />
+    )
+
+    const netflixItem = screen.getByTestId('subscription-item-netflix')
+    expect(netflixItem).not.toHaveClass('rounded-2xl')
+    expect(netflixItem).not.toHaveClass('bg-card')
+
+    const priceAlert = screen.getByTestId('subscription-price-alert-netflix')
+    expect(priceAlert).not.toHaveClass('rounded-full')
+    expect(priceAlert).toHaveClass('tabular-nums')
+
+    const duplicateAlert = screen.getByTestId('subscription-duplicate-alert-spotify')
+    expect(duplicateAlert).not.toHaveClass('rounded-full')
+
+    expect(container.querySelectorAll('.tabular-nums').length).toBeGreaterThanOrEqual(3)
+  })
 })

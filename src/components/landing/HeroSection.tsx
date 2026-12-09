@@ -74,7 +74,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onGoToLogin, onExplore
   return (
     <section className="relative pt-12 pb-24 sm:pt-16 sm:pb-28 lg:pt-16 lg:pb-32 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-24 lg:gap-8 items-center">
           {/* Left Column: Headlines & CTAs */}
           <div className="lg:col-span-7 text-center lg:text-left space-y-6">
             {/* Tagline / Release Badge */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { formatBRL } from '../../lib/formatters'
+import { formatBRL, formatPercentage } from '../../lib/formatters'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import type { TransactionItem } from './Dashboard'
 import { PieChart, TrendingDown, TrendingUp, Layers } from 'lucide-react'
@@ -128,7 +128,7 @@ export const CategoryDonutChart = ({
             type="button"
             data-testid="donut-btn-expenses"
             onClick={() => handleModeToggle('expense')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
               activeMode === 'expense'
                 ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 shadow-sm font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
@@ -141,7 +141,7 @@ export const CategoryDonutChart = ({
             type="button"
             data-testid="donut-btn-incomes"
             onClick={() => handleModeToggle('income')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
               activeMode === 'income'
                 ? 'bg-primary/20 text-primary border border-primary/30 shadow-sm font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
@@ -249,9 +249,9 @@ export const CategoryDonutChart = ({
                     formatter={formatBRL}
                   />
                 </span>
-                <span className="text-[10px] text-muted-foreground font-medium mt-0.5">
+                <span className="text-[10px] text-muted-foreground font-medium mt-0.5 tabular-nums">
                   {activeHoveredSlice
-                    ? `${activeHoveredSlice.percentage.toFixed(1)}% do total`
+                    ? `${formatPercentage(activeHoveredSlice.percentage)} do total`
                     : `${slices.length} categoria${slices.length > 1 ? 's' : ''}`}
                 </span>
               </div>
@@ -297,7 +297,7 @@ export const CategoryDonutChart = ({
                         color: slice.color
                       }}
                     >
-                      {slice.percentage.toFixed(1)}%
+                      {formatPercentage(slice.percentage)}
                     </span>
                     <span className="text-xs font-semibold text-foreground tabular-nums">
                       {formatBRL(slice.amount)}

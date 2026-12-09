@@ -43,3 +43,12 @@ export function parseCurrencyToNumber(value: string): number {
   const num = parseFloat(clean)
   return isNaN(num) ? 0 : num
 }
+
+export const formatPercentage = (value: number, fractionDigits = 1): string => {
+  const safeValue = Number.isFinite(value) ? value : 0
+
+  return `${new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits
+  }).format(safeValue)}%`
+}

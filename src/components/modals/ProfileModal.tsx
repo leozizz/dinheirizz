@@ -296,10 +296,6 @@ export const ProfileModal = ({
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           className="relative w-full max-w-lg rounded-3xl glass-card border border-border p-5 sm:p-7 pb-8 sm:pb-9 shadow-2xl bg-card text-foreground my-auto z-10 overflow-hidden"
         >
-          {/* Decorative Gradient Orbs */}
-          <div className="absolute -top-20 -right-20 w-44 h-44 rounded-full gradient-orb-primary pointer-events-none opacity-25" />
-          <div className="absolute -bottom-20 -left-20 w-44 h-44 rounded-full gradient-orb-accent pointer-events-none opacity-20" />
-
           {/* Close button */}
           <button
             onClick={onClose}

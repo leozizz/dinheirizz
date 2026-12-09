@@ -96,9 +96,9 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({
       >
         <PiggyBank className="w-6 h-6 text-primary mx-auto" />
         <div className="max-w-md mx-auto space-y-1">
-          <h3 className="text-sm sm:text-base font-bold text-foreground font-display">
+          <h2 className="text-sm sm:text-base font-bold text-foreground font-display">
             Nenhuma caixinha criada
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Defina metas de economia com prazo para acompanhar quanto guardar por mês e acelerar seus objetivos.
           </p>
@@ -134,7 +134,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <PiggyBank className="w-4 h-4 text-primary flex-shrink-0" />
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-foreground">Caixinhas &amp; Metas</h3>
+            <h2 className="text-sm font-semibold text-foreground">Caixinhas &amp; Metas</h2>
             <p className="text-xs text-muted-foreground font-tabular">
               <span data-testid="goals-total-saved" className="font-semibold text-foreground">
                 {formatBRL(summary.totalSaved)}

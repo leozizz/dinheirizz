@@ -41,9 +41,9 @@ export const BudgetProgressWidget: React.FC<BudgetProgressWidgetProps> = ({
       <div data-testid="widget-budget-progress-empty" className="glass-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-border space-y-4 text-center">
         <PieChart className="w-6 h-6 text-primary mx-auto" />
         <div className="max-w-md mx-auto space-y-1">
-          <h3 className="text-sm sm:text-base font-bold text-foreground font-display">
+          <h2 className="text-sm sm:text-base font-bold text-foreground font-display">
             Nenhum orçamento definido
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Estipule limites de gastos mensais por categoria para manter o controle ativo do seu patrimônio com alertas automáticos.
           </p>
@@ -76,7 +76,7 @@ export const BudgetProgressWidget: React.FC<BudgetProgressWidgetProps> = ({
         <div className="flex items-center gap-2.5">
           <PieChart className="w-4 h-4 text-primary flex-shrink-0" />
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Orçamento Mensal</h3>
+            <h2 className="text-sm font-semibold text-foreground">Orçamento Mensal</h2>
             <p className="text-[11px] text-muted-foreground tabular-nums">
               {formatBRL(totalSpent)} gastos de {formatBRL(totalBudgetLimit)} ({overallPercentageUsed}% consumido)
             </p>

@@ -20,9 +20,9 @@ export const AccountsBar = ({
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-2.5 px-1">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Suas Contas
-        </h3>
+        </h2>
         <button
           type="button"
           data-testid="accounts-bar-new-btn"

@@ -50,9 +50,9 @@ export const PushNotificationBanner: React.FC = () => {
           <BellRing className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <h4 className="text-xs sm:text-sm font-semibold text-foreground">
+          <h2 className="text-xs sm:text-sm font-semibold text-foreground">
             Evite juros e multas com alertas pró-ativos
-          </h4>
+          </h2>
           <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">
             Receba notificações direto no seu navegador antes do vencimento de contas e ao atingir o teto de gastos.
           </p>

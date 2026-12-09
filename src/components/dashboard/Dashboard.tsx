@@ -380,52 +380,61 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-7xl mx-auto animate-fade-in pb-12">
+      <div className="w-full max-w-7xl mx-auto animate-fade-in pb-24">
         <div
           data-testid="dashboard-skeleton-grid"
           className="grid grid-cols-1 lg:grid-cols-12 gap-5"
         >
-          {/* Linha 1: Skeleton Saldo Principal (7) + Visão Geral & Ações Rápidas (5) */}
-          <div className="lg:col-span-7 glass-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-border animate-pulse flex flex-col justify-between min-h-[260px]">
-            <div>
-              <div className="w-32 h-4 bg-muted rounded mb-4" />
-              <div className="w-64 max-w-full h-12 bg-muted rounded-xl mb-6" />
-            </div>
-            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-3 pt-4 border-t border-border">
-              <div className="h-14 bg-muted/50 rounded-xl" />
-              <div className="h-14 bg-muted/50 rounded-xl" />
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className="glass-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-border animate-pulse space-y-3">
-              <div className="w-28 h-4 bg-muted rounded" />
-              <div className="grid grid-cols-2 gap-2.5">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-20 bg-muted/50 rounded-2xl" />
-                ))}
+          {/* Faixa Verdict Row: Saldo Principal (7) + Visão Geral & Ações Rápidas (5) */}
+          <div className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7 glass-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-border animate-pulse flex flex-col gap-5">
+              <div>
+                <div className="w-32 h-4 bg-muted rounded mb-4" />
+                <div className="w-64 max-w-full h-12 bg-muted rounded-xl mb-4" />
+              </div>
+              <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-3 pt-4 border-t border-border">
+                <div className="h-14 bg-muted/50 rounded-xl" />
+                <div className="h-14 bg-muted/50 rounded-xl" />
               </div>
             </div>
 
-            <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse">
-              <div className="w-28 h-3.5 bg-muted rounded mb-3" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="h-20 bg-muted/50 rounded-2xl" />
-                ))}
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse space-y-3">
+                <div className="w-28 h-4 bg-muted rounded" />
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-16 bg-muted/50 rounded-2xl" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse">
+                <div className="w-28 h-3.5 bg-muted rounded mb-3" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <div key={i} className="h-16 bg-muted/50 rounded-2xl" />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Linha 2: Skeleton Forecast (7) + Donut (5) */}
+          {/* Faixa Análise: Skeleton Forecast (7) + Donut (5) */}
           <div className="lg:col-span-7 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-64" />
           <div className="lg:col-span-5 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-64" />
 
-          {/* Linha 3: Skeleton Contas/Cartões (6) + Orçamentos/IA (6) */}
-          <div className="lg:col-span-6 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-44" />
-          <div className="lg:col-span-6 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-44" />
+          {/* Faixa Contas (12) */}
+          <div className="lg:col-span-12 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-24" />
 
-          {/* Linha 4: Skeleton Extrato (12) */}
+          {/* Faixa Pareada 1: Cartões (6) + Orçamento (6) */}
+          <div className="lg:col-span-6 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-48" />
+          <div className="lg:col-span-6 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-48" />
+
+          {/* Faixa Pareada 2: Metas (6) + Assinaturas (6) */}
+          <div className="lg:col-span-6 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-48" />
+          <div className="lg:col-span-6 glass-card p-5 rounded-2xl sm:rounded-3xl border border-border animate-pulse h-48" />
+
+          {/* Faixa Extrato (12) */}
           <div className="lg:col-span-12 glass-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-border space-y-4">
             <div className="w-40 h-5 bg-muted rounded" />
             {[1, 2, 3].map((i) => (
@@ -439,13 +448,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const hasAccountsWidget = Boolean(accounts.length > 0 && onSelectAccount && onNewAccount)
   const hasCreditCardsWidget = creditCards !== undefined || onOpenCreateCreditCard !== undefined
-  const hasLeftRow3 = hasAccountsWidget || hasCreditCardsWidget
-
   const hasBudgetsWidget = budgets !== undefined || onOpenBudgetModal !== undefined
   const hasGoalsWidget = goals !== undefined || onOpenCreateGoal !== undefined
   const hasSubscriptionsWidget = subscriptions !== undefined || isSubscriptionsLoading
   const hasAiWidget = Boolean(insight || isAiLoading)
-  const hasRightRow3 = hasBudgetsWidget || hasGoalsWidget || hasSubscriptionsWidget || hasAiWidget
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-5 animate-fade-in pb-24">
@@ -467,33 +473,38 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Bento Grid 12 Colunas (Desktop lg: >= 1024px) */}
       <div
         data-testid="dashboard-bento-grid"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
       >
-        {/* Linha 1 — Esquerda (7/12): Saldo Principal Card */}
-        <div data-testid="bento-slot-hero" className="lg:col-span-7">
-          <div className="relative overflow-hidden glass-card-glow p-4 sm:p-6 md:p-7 rounded-2xl sm:rounded-3xl border border-border shadow-2xl h-full flex flex-col justify-between gap-5">
-            <div>
-              <div className="flex items-center justify-between mb-3 sm:mb-4">
-                <div className="flex items-center gap-2">
-                  <Wallet className="w-4 h-4 text-primary flex-shrink-0" />
-                  <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    {displayTitle}
+        {/* Faixa 1 — Verdict Row Coesa (12/12) */}
+        <div
+          data-testid="bento-slot-verdict"
+          className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+        >
+          {/* Bloco Primário (7/12): Saldo Principal sem estiramento vertical */}
+          <div data-testid="bento-slot-hero" className="lg:col-span-7">
+            <div className="relative overflow-hidden glass-card-glow p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-border shadow-2xl flex flex-col gap-5">
+              <div>
+                <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <div className="flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-primary flex-shrink-0" />
+                    <h2 className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      {displayTitle}
+                    </h2>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    <span>Ativo</span>
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  <span>Ativo</span>
-                </span>
-              </div>
 
-              {/* Valor de Destaque */}
-              <div className="mb-4">
-                <h2
-                  data-testid="main-balance-value"
-                  className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground font-display break-words"
-                >
-                  <AnimatedNumber value={displayBalance} formatter={formatBRL} />
-                </h2>
+                {/* Valor de Destaque */}
+                <div>
+                  <p
+                    data-testid="main-balance-value"
+                    className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground font-display break-words"
+                  >
+                    <AnimatedNumber value={displayBalance} formatter={formatBRL} />
+                  </p>
 
                 {/* Saldo Previsto (com impacto das pendências do mês) */}
                 <div className="mt-2.5 flex items-center gap-2 flex-wrap">
@@ -600,15 +611,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Linha 1 — Direita (5/12): Visão Geral + Ações Rápidas */}
-        <div data-testid="bento-slot-overview" className="lg:col-span-5 flex flex-col gap-4 h-full">
+        {/* Bloco Complementar (5/12): Visão Geral + Ações Rápidas */}
+        <div data-testid="bento-slot-overview" className="lg:col-span-5 flex flex-col gap-4">
           {/* Bloco de Visão Geral (Compromissos, Cartões e Balanços) */}
           <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground">Visão Geral</h3>
+                  <h2 className="text-sm font-semibold text-foreground">Visão Geral</h2>
                   <p className="text-[11px] text-muted-foreground">Compromissos e movimentações do período</p>
                 </div>
               </div>
@@ -686,134 +697,146 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           {/* Ações Rápidas */}
-          <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border flex-1 flex flex-col justify-center">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+          <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-border flex flex-col justify-center">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
               Ações Rápidas
-            </h3>
+            </h2>
             <QuickActions compact onAction={onActionClick} onHover={onActionHover} />
           </div>
         </div>
+        </div>
 
-        {/* Linha 2 — Esquerda (7/12): Previsão de Saldo & Fluxo de Caixa */}
+        {/* Faixa 2 — Análise (7/12 + 5/12): Previsão de Saldo & Distribuição por Categoria */}
         <div data-testid="bento-slot-forecast" className="lg:col-span-7">
           <ForecastCard accountId={selectedAccountId} className="h-full" />
         </div>
 
-        {/* Linha 2 — Direita (5/12): Distribuição por Categoria */}
         <div data-testid="bento-slot-donut" className="lg:col-span-5">
           <CategoryDonutChart transactions={filteredTransactions} className="h-full" />
         </div>
 
-        {/* Linha 3 — Esquerda (6/12 ou 12/12): Contas + Cartões de Crédito */}
-        {hasLeftRow3 && (
-          <div
-            data-testid="bento-slot-accounts-cards"
-            className={`${hasRightRow3 ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col gap-5`}
-          >
-            {hasAccountsWidget && onSelectAccount && onNewAccount && (
-              <AccountsBar
-                accounts={accounts}
-                selectedAccountId={selectedAccountId}
-                onSelectAccount={onSelectAccount}
-                onNewAccount={onNewAccount}
-              />
-            )}
-
-            {hasCreditCardsWidget && (
-              <CreditCardWidget
-                cards={creditCards || []}
-                isLoading={isCreditCardsLoading}
-                onOpenCreateCard={onOpenCreateCreditCard || (() => {})}
-                onOpenInvoiceDetails={onOpenInvoiceDetails}
-                onOpenPayInvoice={onOpenPayInvoice}
-                onOpenAnticipate={onOpenAnticipate}
-              />
-            )}
+        {/* Faixa 3 — Contas em largura total (12/12) */}
+        {hasAccountsWidget && onSelectAccount && onNewAccount && (
+          <div data-testid="bento-slot-accounts" className="lg:col-span-12">
+            <AccountsBar
+              accounts={accounts}
+              selectedAccountId={selectedAccountId}
+              onSelectAccount={onSelectAccount}
+              onNewAccount={onNewAccount}
+            />
           </div>
         )}
 
-        {/* Linha 3 — Direita (6/12 ou 12/12): Orçamentos + Insights IA */}
-        {hasRightRow3 && (
+        {/* Faixa 4 — Par 1: Cartões de Crédito & Orçamento Mensal (6/12 + 6/12 ou 12/12 se isolado) */}
+        {hasCreditCardsWidget && (
           <div
-            data-testid="bento-slot-budgets-ai"
-            className={`${hasLeftRow3 ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col gap-5`}
+            data-testid="bento-slot-cards"
+            className={hasBudgetsWidget ? 'lg:col-span-6' : 'lg:col-span-12'}
           >
-            {hasBudgetsWidget && (
-              <BudgetProgressWidget
-                budgets={budgets || []}
-                totalBudgetLimit={budgetSummary?.totalBudgetLimit || 0}
-                totalSpent={budgetSummary?.totalSpent || 0}
-                totalRemaining={budgetSummary?.totalRemaining || 0}
-                overallPercentageUsed={budgetSummary?.overallPercentageUsed || 0}
-                onOpenBudgetModal={onOpenBudgetModal || (() => {})}
-                isLoading={isBudgetsLoading}
-              />
-            )}
-
-            {hasGoalsWidget && (
-              <Suspense fallback={null}>
-                <GoalsWidget
-                  goals={goals || []}
-                  summary={
-                    goalsSummary || {
-                      totalSaved: 0,
-                      totalTarget: 0,
-                      activeCount: 0,
-                      completedCount: 0
-                    }
-                  }
-                  profiles={profiles}
-                  selectedProfileId={selectedProfileId}
-                  isLoading={isGoalsLoading}
-                  onOpenCreateGoal={onOpenCreateGoal || (() => {})}
-                  onOpenEditGoal={onOpenEditGoal || (() => {})}
-                  onContributeGoal={onContributeGoal || (() => {})}
-                  contributingGoalId={contributingGoalId}
-                />
-              </Suspense>
-            )}
-
-            {hasSubscriptionsWidget && (
-              <Suspense fallback={null}>
-                <SubscriptionsWidget
-                  subscriptions={subscriptions || []}
-                  summary={
-                    subscriptionsSummary || {
-                      totalMonthlyCost: 0,
-                      totalAnnualCost: 0,
-                      activeCount: 0,
-                      alertsCount: 0
-                    }
-                  }
-                  isLoading={isSubscriptionsLoading}
-                  onConfirm={onConfirmSubscription}
-                  onIgnore={onIgnoreSubscription}
-                  confirmingId={confirmingSubscriptionId}
-                  ignoringKey={ignoringSubscriptionKey}
-                />
-              </Suspense>
-            )}
-
-            {hasAiWidget && (
-              <AiInsightsCard
-                insight={insight}
-                isLoading={isAiLoading}
-                isGenerating={isAiGenerating}
-                onGenerate={onGenerateAiInsight}
-                onOpenCopilot={onOpenCopilot}
-              />
-            )}
+            <CreditCardWidget
+              cards={creditCards || []}
+              isLoading={isCreditCardsLoading}
+              onOpenCreateCard={onOpenCreateCreditCard || (() => {})}
+              onOpenInvoiceDetails={onOpenInvoiceDetails}
+              onOpenPayInvoice={onOpenPayInvoice}
+              onOpenAnticipate={onOpenAnticipate}
+            />
           </div>
         )}
 
-        {/* Linha 4 — Largura Total (12/12): Controle & Movimentações */}
+        {hasBudgetsWidget && (
+          <div
+            data-testid="bento-slot-budget"
+            className={hasCreditCardsWidget ? 'lg:col-span-6' : 'lg:col-span-12'}
+          >
+            <BudgetProgressWidget
+              budgets={budgets || []}
+              totalBudgetLimit={budgetSummary?.totalBudgetLimit || 0}
+              totalSpent={budgetSummary?.totalSpent || 0}
+              totalRemaining={budgetSummary?.totalRemaining || 0}
+              overallPercentageUsed={budgetSummary?.overallPercentageUsed || 0}
+              onOpenBudgetModal={onOpenBudgetModal || (() => {})}
+              isLoading={isBudgetsLoading}
+            />
+          </div>
+        )}
+
+        {/* Faixa 5 — Par 2: Caixinhas & Metas & Assinaturas (6/12 + 6/12 ou 12/12 se isolado) */}
+        {hasGoalsWidget && (
+          <div
+            data-testid="bento-slot-goals"
+            className={hasSubscriptionsWidget ? 'lg:col-span-6' : 'lg:col-span-12'}
+          >
+            <Suspense fallback={null}>
+              <GoalsWidget
+                goals={goals || []}
+                summary={
+                  goalsSummary || {
+                    totalSaved: 0,
+                    totalTarget: 0,
+                    activeCount: 0,
+                    completedCount: 0
+                  }
+                }
+                profiles={profiles}
+                selectedProfileId={selectedProfileId}
+                isLoading={isGoalsLoading}
+                onOpenCreateGoal={onOpenCreateGoal || (() => {})}
+                onOpenEditGoal={onOpenEditGoal || (() => {})}
+                onContributeGoal={onContributeGoal || (() => {})}
+                contributingGoalId={contributingGoalId}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {hasSubscriptionsWidget && (
+          <div
+            data-testid="bento-slot-subscriptions"
+            className={hasGoalsWidget ? 'lg:col-span-6' : 'lg:col-span-12'}
+          >
+            <Suspense fallback={null}>
+              <SubscriptionsWidget
+                subscriptions={subscriptions || []}
+                summary={
+                  subscriptionsSummary || {
+                    totalMonthlyCost: 0,
+                    totalAnnualCost: 0,
+                    activeCount: 0,
+                    alertsCount: 0
+                  }
+                }
+                isLoading={isSubscriptionsLoading}
+                onConfirm={onConfirmSubscription}
+                onIgnore={onIgnoreSubscription}
+                confirmingId={confirmingSubscriptionId}
+                ignoringKey={ignoringSubscriptionKey}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {/* Faixa 6 — Consultor Dinheirizz (12/12) */}
+        {hasAiWidget && (
+          <div data-testid="bento-slot-ai" className="lg:col-span-12">
+            <AiInsightsCard
+              insight={insight}
+              isLoading={isAiLoading}
+              isGenerating={isAiGenerating}
+              onGenerate={onGenerateAiInsight}
+              onOpenCopilot={onOpenCopilot}
+            />
+          </div>
+        )}
+
+        {/* Faixa 7 — Largura Total (12/12): Controle & Movimentações */}
         <div data-testid="bento-slot-transactions" className="lg:col-span-12 space-y-4">
           {/* Seletor de Modo de Visualização: Feed vs Calendário */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-1">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Movimentações
-              </h3>
+              </h2>
               {onImportStatement && (
                 <button
                   type="button"

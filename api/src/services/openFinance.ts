@@ -10,9 +10,35 @@ export interface ConnectTokenResult {
   expiresAt: string
 }
 
+export type ExternalItemStatus =
+  | 'active'
+  | 'updating'
+  | 'waiting_user_input'
+  | 'login_error'
+  | 'outdated'
+
+export interface PluggyProductStatusDetail {
+  isUpdated?: boolean
+  lastUpdatedAt?: string | null
+  warnings?: Array<{
+    code?: string
+    message?: string
+    providerMessage?: string
+  }>
+}
+
+export interface ExternalItemStatusDetail {
+  accounts?: PluggyProductStatusDetail
+  creditCards?: PluggyProductStatusDetail
+  transactions?: PluggyProductStatusDetail
+}
+
 export interface ExternalItemInfo {
   externalItemId: string
-  status: 'active' | 'updating' | 'login_error' | 'outdated'
+  status: ExternalItemStatus
+  executionStatus?: string | null
+  statusDetail?: ExternalItemStatusDetail | null
+  error?: { code?: string; message?: string } | null
   institutionId: string
   institutionName: string
   consentExpiresAt: string | null
@@ -85,13 +111,95 @@ export const computeHmacSha256Hex = async (
   return toHex(signature)
 }
 
+export interface ParsedPluggySignature {
+  timestamp?: number
+  signatures: string[]
+}
+
+export const parsePluggySignatureHeader = (
+  signatureHeader: string
+): ParsedPluggySignature => {
+  const parts = signatureHeader
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+
+  let timestamp: number | undefined
+  const signatures: string[] = []
+
+  for (const part of parts) {
+    const eqIndex = part.indexOf('=')
+    if (eqIndex <= 0) continue
+    const key = part.slice(0, eqIndex).trim().toLowerCase()
+    const value = part.slice(eqIndex + 1).trim()
+    if (!value) continue
+
+    if (key === 't') {
+      const parsedTs = Number(value)
+      if (Number.isInteger(parsedTs) && parsedTs > 0) {
+        timestamp = parsedTs
+      }
+    } else if (key === 'v1') {
+      signatures.push(value)
+    }
+  }
+
+  return { timestamp, signatures }
+}
+
+export const computePluggyWebhookSignature = async (
+  rawBody: string,
+  secret: string,
+  timestampSeconds = Math.floor(Date.now() / 1000)
+): Promise<{ timestamp: number; signature: string; header: string }> => {
+  const signature = await computeHmacSha256Hex(
+    `${timestampSeconds}.${rawBody}`,
+    secret
+  )
+  return {
+    timestamp: timestampSeconds,
+    signature,
+    header: `t=${timestampSeconds},v1=${signature}`
+  }
+}
+
 export const verifyHmacSha256Signature = async (
   rawBody: string,
   signatureHeader: string | undefined | null,
-  secret: string | undefined | null
+  secret: string | undefined | null,
+  options?: {
+    nowSeconds?: number
+    toleranceSeconds?: number
+    allowLegacy?: boolean
+  }
 ): Promise<boolean> => {
   if (!signatureHeader || !secret) return false
-  const normalizedHeader = signatureHeader.trim().replace(/^sha256=/i, '').toLowerCase()
+  const trimmed = signatureHeader.trim()
+  if (!trimmed) return false
+
+  if (trimmed.includes('t=') || trimmed.includes('v1=')) {
+    const parsed = parsePluggySignatureHeader(trimmed)
+    if (parsed.timestamp === undefined || parsed.signatures.length === 0) {
+      return false
+    }
+    const nowSeconds = options?.nowSeconds ?? Math.floor(Date.now() / 1000)
+    const tolerance = options?.toleranceSeconds ?? 300
+    if (Math.abs(nowSeconds - parsed.timestamp) > tolerance) {
+      return false
+    }
+    const expected = await computeHmacSha256Hex(
+      `${parsed.timestamp}.${rawBody}`,
+      secret
+    )
+    return parsed.signatures.some((sig) =>
+      constantTimeEqual(sig.toLowerCase(), expected.toLowerCase())
+    )
+  }
+
+  const allowLegacy = options?.allowLegacy ?? !isProductionEnv()
+  if (!allowLegacy) return false
+
+  const normalizedHeader = trimmed.replace(/^sha256=/i, '').toLowerCase()
   if (!normalizedHeader) return false
   const expected = await computeHmacSha256Hex(rawBody, secret)
   return constantTimeEqual(normalizedHeader, expected.toLowerCase())
@@ -199,6 +307,29 @@ export class SandboxOpenFinanceAdapter implements OpenFinanceProviderAdapter {
   }
 }
 
+const PLUGGY_API_KEY_TTL_MS = 100 * 60 * 1000
+const PLUGGY_MAX_TRANSACTION_PAGES = 100
+const pluggyApiKeyCache = new Map<string, { apiKey: string; expiresAtMs: number }>()
+
+export const clearPluggyApiKeyCache = (): void => {
+  pluggyApiKeyCache.clear()
+}
+
+const mapPluggyItemStatus = (status: string): ExternalItemStatus => {
+  switch (status) {
+    case 'WAITING_USER_INPUT':
+      return 'waiting_user_input'
+    case 'LOGIN_ERROR':
+      return 'login_error'
+    case 'OUTDATED':
+      return 'outdated'
+    case 'UPDATING':
+      return 'updating'
+    default:
+      return 'active'
+  }
+}
+
 export class PluggyAdapter implements OpenFinanceProviderAdapter {
   readonly provider = 'pluggy' as const
   readonly mode = 'production' as const
@@ -211,7 +342,14 @@ export class PluggyAdapter implements OpenFinanceProviderAdapter {
     this.clientSecret = clientSecret
   }
 
-  private async getApiKey(): Promise<string> {
+  private async getApiKey(forceRefresh = false): Promise<string> {
+    if (!forceRefresh) {
+      const cached = pluggyApiKeyCache.get(this.clientId)
+      if (cached && cached.expiresAtMs > Date.now()) {
+        return cached.apiKey
+      }
+    }
+
     const res = await fetch(`${this.baseUrl}/auth`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -224,20 +362,65 @@ export class PluggyAdapter implements OpenFinanceProviderAdapter {
       throw new Error(`Pluggy auth failed with status ${res.status}`)
     }
     const data = (await res.json()) as { apiKey: string }
+    pluggyApiKeyCache.set(this.clientId, {
+      apiKey: data.apiKey,
+      expiresAtMs: Date.now() + PLUGGY_API_KEY_TTL_MS
+    })
     return data.apiKey
+  }
+
+  private async fetchWithAuth(
+    url: string,
+    init?: RequestInit,
+    retried = false
+  ): Promise<Response> {
+    const apiKey = await this.getApiKey(retried)
+    const headers = new Headers(init?.headers)
+    headers.set('X-API-KEY', apiKey)
+
+    const res = await fetch(url, {
+      ...init,
+      headers
+    })
+
+    if (res.status === 401 && !retried) {
+      pluggyApiKeyCache.delete(this.clientId)
+      return this.fetchWithAuth(url, init, true)
+    }
+
+    return res
+  }
+
+  private resolveNextTransactionsUrl(next: string): string {
+    const trimmed = next.trim()
+    if (trimmed.startsWith('?')) {
+      return `${this.baseUrl}/v2/transactions${trimmed}`
+    }
+    if (trimmed.startsWith('/')) {
+      if (trimmed.startsWith('/v2/') || trimmed.startsWith('/transactions')) {
+        return `${this.baseUrl}${trimmed}`
+      }
+      throw new Error('URL de paginação Pluggy inválida')
+    }
+    let parsed: URL
+    try {
+      parsed = new URL(trimmed)
+    } catch {
+      throw new Error('URL de paginação Pluggy inválida')
+    }
+    if (parsed.origin !== this.baseUrl) {
+      throw new Error('Host externo não permitido na paginação Pluggy')
+    }
+    return parsed.toString()
   }
 
   async createConnectToken(params: {
     userId: string
     itemId?: string
   }): Promise<ConnectTokenResult> {
-    const apiKey = await this.getApiKey()
-    const res = await fetch(`${this.baseUrl}/connect_token`, {
+    const res = await this.fetchWithAuth(`${this.baseUrl}/connect_token`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-API-KEY': apiKey
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         itemId: params.itemId,
         options: { clientUserId: params.userId }
@@ -257,31 +440,28 @@ export class PluggyAdapter implements OpenFinanceProviderAdapter {
   }
 
   async getItem(externalItemId: string): Promise<ExternalItemInfo> {
-    const apiKey = await this.getApiKey()
-    const res = await fetch(`${this.baseUrl}/items/${encodeURIComponent(externalItemId)}`, {
-      headers: { 'X-API-KEY': apiKey }
-    })
+    const res = await this.fetchWithAuth(
+      `${this.baseUrl}/items/${encodeURIComponent(externalItemId)}`
+    )
     if (!res.ok) {
       throw new Error(`Pluggy getItem failed with status ${res.status}`)
     }
     const item = (await res.json()) as {
       id: string
       status: string
+      executionStatus?: string | null
+      statusDetail?: ExternalItemStatusDetail | null
+      error?: { code?: string; message?: string } | null
       connector: { id: number; name: string }
       consentExpiresAt?: string | null
     }
-    const normalizedStatus =
-      item.status === 'LOGIN_ERROR'
-        ? 'login_error'
-        : item.status === 'OUTDATED'
-          ? 'outdated'
-          : item.status === 'UPDATING'
-            ? 'updating'
-            : 'active'
 
     return {
       externalItemId: item.id,
-      status: normalizedStatus,
+      status: mapPluggyItemStatus(item.status),
+      executionStatus: item.executionStatus ?? null,
+      statusDetail: item.statusDetail ?? null,
+      error: item.error ?? null,
       institutionId: String(item.connector.id),
       institutionName: item.connector.name,
       consentExpiresAt: item.consentExpiresAt ?? null
@@ -289,10 +469,8 @@ export class PluggyAdapter implements OpenFinanceProviderAdapter {
   }
 
   async listAccounts(externalItemId: string): Promise<ExternalAccountInfo[]> {
-    const apiKey = await this.getApiKey()
-    const res = await fetch(
-      `${this.baseUrl}/accounts?itemId=${encodeURIComponent(externalItemId)}`,
-      { headers: { 'X-API-KEY': apiKey } }
+    const res = await this.fetchWithAuth(
+      `${this.baseUrl}/accounts?itemId=${encodeURIComponent(externalItemId)}`
     )
     if (!res.ok) {
       throw new Error(`Pluggy listAccounts failed with status ${res.status}`)
@@ -321,42 +499,57 @@ export class PluggyAdapter implements OpenFinanceProviderAdapter {
     externalAccountId: string,
     options?: { from?: string; to?: string }
   ): Promise<ExternalTransactionInfo[]> {
-    const apiKey = await this.getApiKey()
     const qs = new URLSearchParams({ accountId: externalAccountId })
     if (options?.from) qs.set('from', options.from)
     if (options?.to) qs.set('to', options.to)
 
-    const res = await fetch(`${this.baseUrl}/transactions?${qs.toString()}`, {
-      headers: { 'X-API-KEY': apiKey }
-    })
-    if (!res.ok) {
-      throw new Error(`Pluggy listTransactions failed with status ${res.status}`)
+    const allTransactions: ExternalTransactionInfo[] = []
+    let nextUrl: string | null = `${this.baseUrl}/v2/transactions?${qs.toString()}`
+    let pageCount = 0
+
+    while (nextUrl && pageCount < PLUGGY_MAX_TRANSACTION_PAGES) {
+      pageCount++
+      const res = await this.fetchWithAuth(nextUrl)
+      if (!res.ok) {
+        throw new Error(`Pluggy listTransactions failed with status ${res.status}`)
+      }
+      const data = (await res.json()) as {
+        results?: Array<{
+          id: string
+          amount: number
+          type: 'DEBIT' | 'CREDIT'
+          description: string
+          date: string
+        }>
+        next?: string | null
+      }
+
+      const pageResults = data.results ?? []
+      for (const tx of pageResults) {
+        allTransactions.push({
+          externalId: tx.id,
+          externalAccountId,
+          amount: Math.abs(tx.amount),
+          type: tx.type === 'CREDIT' ? 'income' : 'expense',
+          description: tx.description,
+          occurredAt: tx.date
+        })
+      }
+
+      nextUrl =
+        typeof data.next === 'string' && data.next.trim().length > 0
+          ? this.resolveNextTransactionsUrl(data.next)
+          : null
     }
-    const data = (await res.json()) as {
-      results: Array<{
-        id: string
-        amount: number
-        type: 'DEBIT' | 'CREDIT'
-        description: string
-        date: string
-      }>
-    }
-    return data.results.map((tx) => ({
-      externalId: tx.id,
-      externalAccountId,
-      amount: Math.abs(tx.amount),
-      type: tx.type === 'CREDIT' ? 'income' : 'expense',
-      description: tx.description,
-      occurredAt: tx.date
-    }))
+
+    return allTransactions
   }
 
   async revokeItem(externalItemId: string): Promise<void> {
-    const apiKey = await this.getApiKey()
-    const res = await fetch(`${this.baseUrl}/items/${encodeURIComponent(externalItemId)}`, {
-      method: 'DELETE',
-      headers: { 'X-API-KEY': apiKey }
-    })
+    const res = await this.fetchWithAuth(
+      `${this.baseUrl}/items/${encodeURIComponent(externalItemId)}`,
+      { method: 'DELETE' }
+    )
     if (!res.ok && res.status !== 404) {
       throw new Error(`Pluggy revokeItem failed with status ${res.status}`)
     }

@@ -9,11 +9,17 @@ import { mockAccountsStore } from '../src/routes/accounts'
 import { mockTransactionsStore } from '../src/routes/transactions'
 import { mockCreditCardsStore } from '../src/routes/creditCards'
 import {
+  clearPluggyApiKeyCache,
   computeHmacSha256Hex,
-  verifyHmacSha256Signature,
-  SandboxOpenFinanceAdapter
+  computePluggyWebhookSignature,
+  PluggyAdapter,
+  SandboxOpenFinanceAdapter,
+  verifyHmacSha256Signature
 } from '../src/services/openFinance'
-import { syncOpenFinanceConnection } from '../src/services/openFinanceSync'
+import {
+  deleteOpenFinanceTransactions,
+  syncOpenFinanceConnection
+} from '../src/services/openFinanceSync'
 
 const TEST_JWT_SECRET = 'test-super-secret-jwt-key-dinheirizz-minimum-32-chars'
 const TEST_WEBHOOK_SECRET = 'test-webhook-secret-open-finance-hmac-256'
@@ -514,8 +520,341 @@ describe('Open Finance Brasil (Pluggy-only / Sandbox) - TDD', () => {
       })
 
       expect(webhookRes.status).toBe(200)
-      const json = (await webhookRes.json()) as { received: boolean; processed: boolean }
-      expect(json).toEqual({ received: true, processed: true })
+      const json = (await webhookRes.json()) as {
+        received: boolean
+        processed: boolean
+        event: string
+      }
+      expect(json).toEqual({
+        received: true,
+        processed: true,
+        event: 'transactions/created'
+      })
+    })
+
+    it('deve validar assinatura oficial X-Pluggy-Signature (t=...,v1=...) e rejeitar timestamp expirado (> 300s) ou adulterado', async () => {
+      const payload = JSON.stringify({
+        event: 'item/updated',
+        itemId: 'pluggy-item-t-v1'
+      })
+      const nowSeconds = Math.floor(Date.now() / 1000)
+      const valid = await computePluggyWebhookSignature(
+        payload,
+        TEST_WEBHOOK_SECRET,
+        nowSeconds
+      )
+      expect(
+        await verifyHmacSha256Signature(payload, valid.header, TEST_WEBHOOK_SECRET, {
+          nowSeconds
+        })
+      ).toBe(true)
+
+      const expired = await computePluggyWebhookSignature(
+        payload,
+        TEST_WEBHOOK_SECRET,
+        nowSeconds - 301
+      )
+      expect(
+        await verifyHmacSha256Signature(payload, expired.header, TEST_WEBHOOK_SECRET, {
+          nowSeconds
+        })
+      ).toBe(false)
+
+      const future = await computePluggyWebhookSignature(
+        payload,
+        TEST_WEBHOOK_SECRET,
+        nowSeconds + 301
+      )
+      expect(
+        await verifyHmacSha256Signature(payload, future.header, TEST_WEBHOOK_SECRET, {
+          nowSeconds
+        })
+      ).toBe(false)
+
+      const webhookExpiredRes = await app.request('/api/v1/open-finance/webhook', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-pluggy-signature': expired.header
+        },
+        body: payload
+      })
+      expect(webhookExpiredRes.status).toBe(401)
+    })
+
+    it('deve processar item/deleted marcando conexão como revoked e transactions/deleted removendo transações idempotentemente', async () => {
+      const connId = '88888888-8888-4888-8888-888888888888'
+      const localAccId = '99999999-9999-4999-8999-999999999999'
+      const itemId = 'pluggy-item-del-01'
+
+      mockAccountsStore.set(localAccId, {
+        id: localAccId,
+        userId: userA,
+        name: 'Itaú - Conta',
+        type: 'checking',
+        balance: '500.00',
+        createdAt: new Date().toISOString()
+      })
+
+      mockOpenFinanceConnectionsStore.set(connId, {
+        id: connId,
+        userId: userA,
+        profileId: null,
+        provider: 'pluggy',
+        externalItemId: itemId,
+        institutionId: '341',
+        institutionName: 'Itaú',
+        institutionLogoUrl: null,
+        status: 'active',
+        consentScope: 'read_only',
+        consentExpiresAt: null,
+        lastSyncAt: null,
+        lastError: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      })
+
+      mockTransactionsStore.set('tx-local-1', {
+        id: 'tx-local-1',
+        userId: userA,
+        accountId: localAccId,
+        categoryId: null,
+        amount: '99.90',
+        description: 'Compra Pluggy',
+        paid: true,
+        status: 'completed',
+        type: 'expense',
+        occurredAt: '2026-12-01T10:00:00.000Z',
+        createdAt: new Date().toISOString(),
+        externalId: 'pluggy-tx-del-1',
+        source: 'open_finance'
+      })
+
+      const delTxPayload = JSON.stringify({
+        event: 'transactions/deleted',
+        itemId,
+        deletedTransactionIds: ['pluggy-tx-del-1']
+      })
+      const delTxSig = await computePluggyWebhookSignature(delTxPayload, TEST_WEBHOOK_SECRET)
+      const delTxRes = await app.request('/api/v1/open-finance/webhook', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-pluggy-signature': delTxSig.header
+        },
+        body: delTxPayload
+      })
+      expect(delTxRes.status).toBe(200)
+      expect(mockTransactionsStore.has('tx-local-1')).toBe(false)
+
+      const deletedAgain = await deleteOpenFinanceTransactions({
+        userId: userA,
+        externalTransactionIds: ['pluggy-tx-del-1']
+      })
+      expect(deletedAgain).toBe(0)
+
+      const delItemPayload = JSON.stringify({
+        event: 'item/deleted',
+        itemId
+      })
+      const delItemSig = await computePluggyWebhookSignature(delItemPayload, TEST_WEBHOOK_SECRET)
+      const delItemRes = await app.request('/api/v1/open-finance/webhook', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-pluggy-signature': delItemSig.header
+        },
+        body: delItemPayload
+      })
+      expect(delItemRes.status).toBe(200)
+      expect(mockOpenFinanceConnectionsStore.get(connId)?.status).toBe('revoked')
+    })
+  })
+
+  describe('PluggyAdapter (cache apiKey, paginação /v2/transactions, anti-SSRF e getItem)', () => {
+    it('deve reutilizar apiKey em cache dentro do TTL e renovar automaticamente após 401', async () => {
+      clearPluggyApiKeyCache()
+      let authCalls = 0
+      let itemCalls = 0
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input)
+        if (url.endsWith('/auth')) {
+          authCalls++
+          return new Response(JSON.stringify({ apiKey: `key-${authCalls}` }), { status: 200 })
+        }
+        if (url.includes('/items/')) {
+          itemCalls++
+          if (itemCalls === 2) {
+            return new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 })
+          }
+          return new Response(
+            JSON.stringify({
+              id: 'item-1',
+              status: 'UPDATED',
+              executionStatus: 'SUCCESS',
+              connector: { id: 201, name: 'Nubank' },
+              consentExpiresAt: null
+            }),
+            { status: 200 }
+          )
+        }
+        return new Response('{}', { status: 404 })
+      })
+
+      const adapter = new PluggyAdapter('client-id-1', 'client-secret-1')
+      await adapter.getItem('item-1')
+      await adapter.getItem('item-1') // 2a chamada recebe 401 -> renova cache (authCalls = 2) -> retry ok
+      await adapter.getItem('item-1') // 3a chamada usa key-2 em cache (authCalls continua 2)
+
+      expect(authCalls).toBe(2)
+      expect(itemCalls).toBe(4)
+      fetchSpy.mockRestore()
+    })
+
+    it('deve paginar /v2/transactions via next e bloquear host externo malicioso (anti-SSRF)', async () => {
+      clearPluggyApiKeyCache()
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input)
+        if (url.endsWith('/auth')) {
+          return new Response(JSON.stringify({ apiKey: 'key-pag' }), { status: 200 })
+        }
+        if (url.includes('/v2/transactions') && !url.includes('after=cursor2')) {
+          return new Response(
+            JSON.stringify({
+              results: [
+                {
+                  id: 'tx-p1',
+                  amount: 10.5,
+                  type: 'DEBIT',
+                  description: 'Página 1',
+                  date: '2026-12-01T10:00:00.000Z'
+                }
+              ],
+              next: '?accountId=acc-1&after=cursor2'
+            }),
+            { status: 200 }
+          )
+        }
+        if (url.includes('after=cursor2')) {
+          return new Response(
+            JSON.stringify({
+              results: [
+                {
+                  id: 'tx-p2',
+                  amount: 250.0,
+                  type: 'CREDIT',
+                  description: 'Página 2',
+                  date: '2026-12-02T10:00:00.000Z'
+                }
+              ],
+              next: null
+            }),
+            { status: 200 }
+          )
+        }
+        return new Response('{}', { status: 404 })
+      })
+
+      const adapter = new PluggyAdapter('client-id-pag', 'client-secret-pag')
+      const txs = await adapter.listTransactions('acc-1')
+      expect(txs).toHaveLength(2)
+      expect(txs[0].externalId).toBe('tx-p1')
+      expect(txs[0].type).toBe('expense')
+      expect(txs[1].externalId).toBe('tx-p2')
+      expect(txs[1].type).toBe('income')
+
+      fetchSpy.mockImplementationOnce(async (input) => {
+        const url = String(input)
+        if (url.endsWith('/auth')) {
+          return new Response(JSON.stringify({ apiKey: 'key-ssrf' }), { status: 200 })
+        }
+        return new Response(
+          JSON.stringify({
+            results: [],
+            next: 'https://evil.attacker.example/v2/transactions?after=1'
+          }),
+          { status: 200 }
+        )
+      })
+
+      await expect(adapter.listTransactions('acc-evil')).rejects.toThrow(/Host externo/i)
+      fetchSpy.mockRestore()
+    })
+
+    it('deve mapear WAITING_USER_INPUT e PARTIAL_SUCCESS no syncOpenFinanceConnection e retornar status real em /sync', async () => {
+      const connId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      mockOpenFinanceConnectionsStore.set(connId, {
+        id: connId,
+        userId: userA,
+        profileId: null,
+        provider: 'sandbox',
+        externalItemId: 'item-mfa-1',
+        institutionId: '201',
+        institutionName: 'Nubank',
+        institutionLogoUrl: null,
+        status: 'active',
+        consentScope: 'read_only',
+        consentExpiresAt: null,
+        lastSyncAt: null,
+        lastError: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      })
+
+      const getItemSpy = vi
+        .spyOn(SandboxOpenFinanceAdapter.prototype, 'getItem')
+        .mockResolvedValueOnce({
+          externalItemId: 'item-mfa-1',
+          status: 'waiting_user_input',
+          executionStatus: 'WAITING_USER_INPUT',
+          statusDetail: null,
+          error: { code: 'USER_INPUT_REQUIRED', message: 'Informe o token MFA no app' },
+          institutionId: '201',
+          institutionName: 'Nubank',
+          consentExpiresAt: null
+        })
+
+      const syncRes = await app.request(`/api/v1/open-finance/connections/${connId}/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenA}` }
+      })
+      expect(syncRes.status).toBe(200)
+      const syncJson = (await syncRes.json()) as {
+        status: string
+        lastError: string | null
+      }
+      expect(syncJson.status).toBe('waiting_user_input')
+      expect(syncJson.lastError).toContain('Informe o token MFA')
+      expect(mockOpenFinanceConnectionsStore.get(connId)?.status).toBe('waiting_user_input')
+
+      getItemSpy.mockResolvedValueOnce({
+        externalItemId: 'item-mfa-1',
+        status: 'active',
+        executionStatus: 'PARTIAL_SUCCESS',
+        statusDetail: {
+          accounts: { isUpdated: true },
+          creditCards: { isUpdated: false, warnings: [{ message: 'Fatura indisponível' }] },
+          transactions: { isUpdated: true }
+        },
+        error: null,
+        institutionId: '201',
+        institutionName: 'Nubank',
+        consentExpiresAt: null
+      })
+
+      const partialRes = await app.request(`/api/v1/open-finance/connections/${connId}/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenA}` }
+      })
+      expect(partialRes.status).toBe(200)
+      const partialJson = (await partialRes.json()) as {
+        status: string
+        lastError: string | null
+      }
+      expect(partialJson.status).toBe('active')
+      expect(partialJson.lastError).toContain('Fatura indisponível')
+
+      getItemSpy.mockRestore()
     })
   })
 

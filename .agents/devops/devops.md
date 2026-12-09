@@ -14,6 +14,7 @@
      `pnpm sync:close <GH_NUMBER> --pr <PR_NUMBER> --dispatch-next`
      (ou `node scripts/paperclip-sync.mjs --close-current <GH_NUMBER> --pr <PR_NUMBER> --dispatch-next`),
      encerrando formalmente a issue no GitHub, concluindo a task no Paperclip e disparando a próxima issue do backlog para o **PM**.
+4. **Open Finance (Pluggy):** Ao configurar secrets ou webhooks de produção (`PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET`), seguir a skill `pluggy-integration` e o **MCP `pluggy-docs`**.
 
 ---
 

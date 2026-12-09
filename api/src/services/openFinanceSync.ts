@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm'
+import { eq, and, inArray } from 'drizzle-orm'
 import { getDb } from '../db/client'
 import {
   accounts,
@@ -14,6 +14,8 @@ import { mockTransactionsStore } from '../routes/transactions'
 import { DEFAULT_CATEGORIES, mockCategoriesStore } from '../routes/categories'
 import type {
   ExternalAccountInfo,
+  ExternalItemInfo,
+  ExternalItemStatus,
   ExternalTransactionInfo,
   OpenFinanceProviderAdapter
 } from './openFinance'
@@ -58,6 +60,123 @@ export interface SyncSummary {
   transactionsImported: number
   duplicatesSkipped: number
   reconciledCount: number
+  status?: ExternalItemStatus
+  lastError?: string | null
+}
+
+const buildItemErrorMessage = (itemInfo: ExternalItemInfo): string | null => {
+  if (itemInfo.error?.message) return itemInfo.error.message
+  switch (itemInfo.status) {
+    case 'waiting_user_input':
+      return 'Verificação adicional (MFA) necessária na instituição.'
+    case 'login_error':
+      return 'Credenciais inválidas ou expiradas na instituição.'
+    case 'outdated':
+      return 'Conexão desatualizada. Solicite uma nova sincronização.'
+    case 'updating':
+      return null
+    default:
+      return null
+  }
+}
+
+const buildPartialWarningsMessage = (itemInfo: ExternalItemInfo): string | null => {
+  if (itemInfo.executionStatus !== 'PARTIAL_SUCCESS' || !itemInfo.statusDetail) {
+    return null
+  }
+  const detail = itemInfo.statusDetail
+  const warnings = [
+    ...(detail.accounts?.warnings ?? []),
+    ...(detail.creditCards?.warnings ?? []),
+    ...(detail.transactions?.warnings ?? [])
+  ]
+  const messages = warnings
+    .map((w) => w.message ?? w.providerMessage ?? w.code)
+    .filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
+
+  if (messages.length > 0) {
+    return `Sincronização parcial: ${messages.join('; ')}`
+  }
+  return 'Sincronização parcial concluída com avisos na instituição.'
+}
+
+const shouldSyncProduct = (
+  itemInfo: ExternalItemInfo,
+  product: 'accounts' | 'creditCards' | 'transactions'
+): boolean => {
+  if (itemInfo.executionStatus !== 'PARTIAL_SUCCESS' || !itemInfo.statusDetail) {
+    return true
+  }
+  const productDetail = itemInfo.statusDetail[product]
+  if (!productDetail) return true
+  return productDetail.isUpdated !== false
+}
+
+export const deleteOpenFinanceTransactions = async (params: {
+  userId: string
+  externalTransactionIds: string[]
+}): Promise<number> => {
+  const uniqueIds = Array.from(
+    new Set(params.externalTransactionIds.filter((id) => id.trim().length > 0))
+  )
+  if (uniqueIds.length === 0) return 0
+
+  const db = getDb()
+  if (!db) {
+    const idSet = new Set(uniqueIds)
+    let deleted = 0
+    for (const [txId, tx] of mockTransactionsStore.entries()) {
+      if (
+        tx.userId === params.userId &&
+        tx.source === 'open_finance' &&
+        tx.externalId &&
+        idSet.has(tx.externalId)
+      ) {
+        mockTransactionsStore.delete(txId)
+        deleted++
+      }
+    }
+    return deleted
+  }
+
+  const deletedRows = await db
+    .delete(transactions)
+    .where(
+      and(
+        eq(transactions.userId, params.userId),
+        eq(transactions.source, 'open_finance'),
+        inArray(transactions.externalId, uniqueIds)
+      )
+    )
+    .returning({ id: transactions.id })
+
+  return deletedRows.length
+}
+
+export const markOpenFinanceConnectionRevokedByItemId = async (
+  externalItemId: string
+): Promise<boolean> => {
+  const db = getDb()
+  if (!db) {
+    const conn = Array.from(mockOpenFinanceConnectionsStore.values()).find(
+      (item) => item.externalItemId === externalItemId
+    )
+    if (!conn) return false
+    conn.status = 'revoked'
+    conn.updatedAt = new Date().toISOString()
+    return true
+  }
+
+  const updated = await db
+    .update(openFinanceConnections)
+    .set({
+      status: 'revoked',
+      updatedAt: new Date()
+    })
+    .where(eq(openFinanceConnections.externalItemId, externalItemId))
+    .returning({ id: openFinanceConnections.id })
+
+  return updated.length > 0
 }
 
 interface HeuristicCategoryRule {
@@ -149,7 +268,32 @@ const syncInMemory = async (params: {
   const { connection, adapter } = params
   const userId = connection.userId
 
-  const externalAccounts = await adapter.listAccounts(connection.externalItemId)
+  const itemInfo = await adapter.getItem(connection.externalItemId)
+  if (itemInfo.status !== 'active') {
+    const errorMessage = buildItemErrorMessage(itemInfo)
+    connection.status = itemInfo.status
+    connection.lastError = errorMessage
+    connection.updatedAt = new Date().toISOString()
+    return {
+      accountsLinked: 0,
+      transactionsImported: 0,
+      duplicatesSkipped: 0,
+      reconciledCount: 0,
+      status: itemInfo.status,
+      lastError: errorMessage
+    }
+  }
+
+  const syncBankAccounts = shouldSyncProduct(itemInfo, 'accounts')
+  const syncCreditCards = shouldSyncProduct(itemInfo, 'creditCards')
+  const syncTransactions = shouldSyncProduct(itemInfo, 'transactions')
+
+  const externalAccounts =
+    syncBankAccounts || syncCreditCards
+      ? (await adapter.listAccounts(connection.externalItemId)).filter((acc) =>
+          acc.type === 'CREDIT' ? syncCreditCards : syncBankAccounts
+        )
+      : []
   let accountsLinked = 0
   let transactionsImported = 0
   let duplicatesSkipped = 0
@@ -260,61 +404,64 @@ const syncInMemory = async (params: {
       ? Array.from(mockCategoriesStore.values()).filter((c) => !c.userId || c.userId === userId)
       : DEFAULT_CATEGORIES
 
-  for (const extAcc of externalAccounts) {
-    const link = linkMap.get(extAcc.externalAccountId)
-    const targetAccountId = link?.accountId ?? primaryAccountId
-    if (!targetAccountId) continue
+  if (syncTransactions) {
+    for (const extAcc of externalAccounts) {
+      const link = linkMap.get(extAcc.externalAccountId)
+      const targetAccountId = link?.accountId ?? primaryAccountId
+      if (!targetAccountId) continue
 
-    const extTxs = await adapter.listTransactions(extAcc.externalAccountId)
-    for (const extTx of extTxs) {
-      const userTxs = Array.from(mockTransactionsStore.values()).filter(
-        (t) => t.userId === userId
-      )
+      const extTxs = await adapter.listTransactions(extAcc.externalAccountId)
+      for (const extTx of extTxs) {
+        const userTxs = Array.from(mockTransactionsStore.values()).filter(
+          (t) => t.userId === userId
+        )
 
-      // Camada 1: Idempotência exata por externalId
-      const exactMatch = userTxs.find((t) => t.externalId === extTx.externalId)
-      if (exactMatch) {
-        duplicatesSkipped++
-        continue
+        // Camada 1: Idempotência exata por externalId
+        const exactMatch = userTxs.find((t) => t.externalId === extTx.externalId)
+        if (exactMatch) {
+          duplicatesSkipped++
+          continue
+        }
+
+        // Camada 2: Conciliação heurística (mesma conta, |diff| <= 0.01, <= 2 dias)
+        const heuristicTarget = userTxs.find(
+          (t) =>
+            t.accountId === targetAccountId &&
+            isHeuristicMatch(extTx, Number(t.amount), t.occurredAt, t.externalId)
+        )
+        if (heuristicTarget) {
+          heuristicTarget.externalId = extTx.externalId
+          reconciledCount++
+          continue
+        }
+
+        const categoryId = suggestCategoryId(extTx.description, userCategories)
+        const txId = crypto.randomUUID()
+        mockTransactionsStore.set(txId, {
+          id: txId,
+          userId,
+          profileId: connection.profileId,
+          accountId: targetAccountId,
+          creditCardId: link?.creditCardId ?? null,
+          categoryId,
+          amount: Math.abs(extTx.amount).toFixed(2),
+          description: extTx.description,
+          paid: true,
+          status: 'completed',
+          type: extTx.type,
+          externalId: extTx.externalId,
+          source: 'open_finance',
+          occurredAt: extTx.occurredAt,
+          createdAt: new Date().toISOString()
+        })
+        transactionsImported++
       }
-
-      // Camada 2: Conciliação heurística (mesma conta, |diff| <= 0.01, <= 2 dias)
-      const heuristicTarget = userTxs.find(
-        (t) =>
-          t.accountId === targetAccountId &&
-          isHeuristicMatch(extTx, Number(t.amount), t.occurredAt, t.externalId)
-      )
-      if (heuristicTarget) {
-        heuristicTarget.externalId = extTx.externalId
-        reconciledCount++
-        continue
-      }
-
-      const categoryId = suggestCategoryId(extTx.description, userCategories)
-      const txId = crypto.randomUUID()
-      mockTransactionsStore.set(txId, {
-        id: txId,
-        userId,
-        profileId: connection.profileId,
-        accountId: targetAccountId,
-        creditCardId: link?.creditCardId ?? null,
-        categoryId,
-        amount: Math.abs(extTx.amount).toFixed(2),
-        description: extTx.description,
-        paid: true,
-        status: 'completed',
-        type: extTx.type,
-        externalId: extTx.externalId,
-        source: 'open_finance',
-        occurredAt: extTx.occurredAt,
-        createdAt: new Date().toISOString()
-      })
-      transactionsImported++
     }
   }
 
+  const partialWarning = buildPartialWarningsMessage(itemInfo)
   connection.lastSyncAt = new Date().toISOString()
-  connection.lastError = null
+  connection.lastError = partialWarning
   connection.status = 'active'
   connection.updatedAt = new Date().toISOString()
 
@@ -322,7 +469,9 @@ const syncInMemory = async (params: {
     accountsLinked,
     transactionsImported,
     duplicatesSkipped,
-    reconciledCount
+    reconciledCount,
+    status: 'active',
+    lastError: partialWarning
   }
 }
 
@@ -357,9 +506,38 @@ export const syncOpenFinanceConnection = async (params: {
     throw new Error('Conexão Open Finance não encontrada')
   }
 
-  const externalAccounts: ExternalAccountInfo[] = await adapter.listAccounts(
-    conn.externalItemId
-  )
+  const itemInfo = await adapter.getItem(conn.externalItemId)
+  if (itemInfo.status !== 'active') {
+    const errorMessage = buildItemErrorMessage(itemInfo)
+    await db
+      .update(openFinanceConnections)
+      .set({
+        status: itemInfo.status,
+        lastError: errorMessage,
+        updatedAt: new Date()
+      })
+      .where(eq(openFinanceConnections.id, conn.id))
+
+    return {
+      accountsLinked: 0,
+      transactionsImported: 0,
+      duplicatesSkipped: 0,
+      reconciledCount: 0,
+      status: itemInfo.status,
+      lastError: errorMessage
+    }
+  }
+
+  const syncBankAccounts = shouldSyncProduct(itemInfo, 'accounts')
+  const syncCreditCards = shouldSyncProduct(itemInfo, 'creditCards')
+  const syncTransactions = shouldSyncProduct(itemInfo, 'transactions')
+
+  const externalAccounts: ExternalAccountInfo[] =
+    syncBankAccounts || syncCreditCards
+      ? (await adapter.listAccounts(conn.externalItemId)).filter((acc) =>
+          acc.type === 'CREDIT' ? syncCreditCards : syncBankAccounts
+        )
+      : []
   let accountsLinked = 0
   let transactionsImported = 0
   let duplicatesSkipped = 0
@@ -479,69 +657,72 @@ export const syncOpenFinanceConnection = async (params: {
     .from(transactions)
     .where(eq(transactions.userId, userId))
 
-  for (const extAcc of externalAccounts) {
-    const link = linkByExternalId.get(extAcc.externalAccountId)
-    const targetAccountId = link?.accountId ?? primaryAccountId
-    if (!targetAccountId) continue
+  if (syncTransactions) {
+    for (const extAcc of externalAccounts) {
+      const link = linkByExternalId.get(extAcc.externalAccountId)
+      const targetAccountId = link?.accountId ?? primaryAccountId
+      if (!targetAccountId) continue
 
-    const extTxs = await adapter.listTransactions(extAcc.externalAccountId)
-    for (const extTx of extTxs) {
-      const exactMatch = existingUserTxs.find(
-        (t) => t.externalId === extTx.externalId
-      )
-      if (exactMatch) {
-        duplicatesSkipped++
-        continue
+      const extTxs = await adapter.listTransactions(extAcc.externalAccountId)
+      for (const extTx of extTxs) {
+        const exactMatch = existingUserTxs.find(
+          (t) => t.externalId === extTx.externalId
+        )
+        if (exactMatch) {
+          duplicatesSkipped++
+          continue
+        }
+
+        const heuristicTarget = existingUserTxs.find(
+          (t) =>
+            t.accountId === targetAccountId &&
+            isHeuristicMatch(
+              extTx,
+              Number(t.amount),
+              t.occurredAt.toISOString(),
+              t.externalId
+            )
+        )
+        if (heuristicTarget) {
+          await db
+            .update(transactions)
+            .set({ externalId: extTx.externalId })
+            .where(eq(transactions.id, heuristicTarget.id))
+          heuristicTarget.externalId = extTx.externalId
+          reconciledCount++
+          continue
+        }
+
+        const categoryId = suggestCategoryId(extTx.description, userCategories)
+        const [insertedTx] = await db
+          .insert(transactions)
+          .values({
+            userId,
+            profileId: conn.profileId,
+            accountId: targetAccountId,
+            creditCardId: link?.creditCardId ?? null,
+            categoryId,
+            amount: Math.abs(extTx.amount).toFixed(2),
+            description: extTx.description,
+            occurredAt: new Date(extTx.occurredAt),
+            paid: true,
+            status: 'completed',
+            externalId: extTx.externalId,
+            source: 'open_finance'
+          })
+          .returning()
+        existingUserTxs.push(insertedTx)
+        transactionsImported++
       }
-
-      const heuristicTarget = existingUserTxs.find(
-        (t) =>
-          t.accountId === targetAccountId &&
-          isHeuristicMatch(
-            extTx,
-            Number(t.amount),
-            t.occurredAt.toISOString(),
-            t.externalId
-          )
-      )
-      if (heuristicTarget) {
-        await db
-          .update(transactions)
-          .set({ externalId: extTx.externalId })
-          .where(eq(transactions.id, heuristicTarget.id))
-        heuristicTarget.externalId = extTx.externalId
-        reconciledCount++
-        continue
-      }
-
-      const categoryId = suggestCategoryId(extTx.description, userCategories)
-      const [insertedTx] = await db
-        .insert(transactions)
-        .values({
-          userId,
-          profileId: conn.profileId,
-          accountId: targetAccountId,
-          creditCardId: link?.creditCardId ?? null,
-          categoryId,
-          amount: Math.abs(extTx.amount).toFixed(2),
-          description: extTx.description,
-          occurredAt: new Date(extTx.occurredAt),
-          paid: true,
-          status: 'completed',
-          externalId: extTx.externalId,
-          source: 'open_finance'
-        })
-        .returning()
-      existingUserTxs.push(insertedTx)
-      transactionsImported++
     }
   }
 
+  const partialWarning = buildPartialWarningsMessage(itemInfo)
   await db
     .update(openFinanceConnections)
     .set({
       lastSyncAt: new Date(),
-      lastError: null,
+      lastError: partialWarning,
       status: 'active',
       updatedAt: new Date()
     })
@@ -551,6 +732,8 @@ export const syncOpenFinanceConnection = async (params: {
     accountsLinked,
     transactionsImported,
     duplicatesSkipped,
-    reconciledCount
+    reconciledCount,
+    status: 'active',
+    lastError: partialWarning
   }
 }

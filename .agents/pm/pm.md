@@ -15,6 +15,7 @@
    - Requisitos de **Dual-Theme (`Dark Luxury` + `Light Clean`)**, `data-testid` obrigatórios e UX Anti-Slop;
    - Escopo de execução claro distinguindo entregas de **Backend**, **Frontend** ou ambos.
 4. Garantir que toda especificação atenda aos critérios de segurança financeira, criptografia ponta-a-ponta e responsividade mobile/desktop.
+5. **Open Finance (Pluggy):** Em especificações envolvendo Open Finance, aplicar as skills `pluggy-open-finance` e `pluggy-integration` e consultar o MCP `pluggy-docs` (escopo **Meu Pluggy Personal Use**).
 
 ---
 

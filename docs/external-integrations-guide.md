@@ -17,26 +17,29 @@ Em produção (`ENVIRONMENT = "production"` no `wrangler.toml`), se `PLUGGY_CLIE
 }
 ```
 
-### Passo a passo para ativar o Pluggy em Produção
+### Passo a passo para ativar o Pluggy em Produção (Meu Pluggy — Personal Use)
 1. **Criar conta e aplicação no Pluggy:**
-   - Acesse [dashboard.pluggy.ai](https://dashboard.pluggy.ai/) e crie sua conta/organização.
+   - Acesse [dashboard.pluggy.ai](https://dashboard.pluggy.ai/) e crie sua conta/organização (modo **Meu Pluggy / Personal Use** conforme [docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use](https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use)).
    - Crie uma nova aplicação (ou acesse **API Keys / Credentials**) para obter:
      - `PLUGGY_CLIENT_ID`
      - `PLUGGY_CLIENT_SECRET`
+   - O backend reutiliza automaticamente o `apiKey` em cache por 100 minutos (abaixo do limite de 2h) com renovação transparente em caso de `401`.
 2. **Configurar o Webhook do Pluggy:**
    - No painel do Pluggy, vá em **Webhooks** > **Create Webhook**.
    - **URL de destino:** `https://<seu-dominio-producao>/api/v1/open-finance/webhook`
-   - **Secret:** Gere uma string forte aleatória e salve o mesmo valor em `PLUGGY_WEBHOOK_SECRET`.
-   - O backend valida os headers `x-pluggy-signature` ou `x-open-finance-signature` via HMAC-SHA256 (`api/src/routes/openFinance.ts`).
+   - **Eventos recomendados:** `item/created`, `item/updated`, `item/error`, `item/waiting_user_input`, `item/deleted`, `transactions/created`, `transactions/updated`, `transactions/deleted`.
+   - **Secret:** Gere uma string forte aleatória (mínimo 32 caracteres) e salve o mesmo valor em `PLUGGY_WEBHOOK_SECRET`.
+   - **Segurança & Runtime:** O endpoint valida o header oficial `X-Pluggy-Signature` (`t=<timestamp>,v1=<hmac_sha256_hex>` assinado sobre `${t}.${rawBody}`) com janela anti-replay de **300 segundos**, responde `200 OK` imediatamente via `executionCtx.waitUntil` em Cloudflare Pages Functions e consulta `GET /items/{id}` + `GET /v2/transactions` (paginação por cursor) de forma idempotente.
 3. **Configurar na Cloudflare Pages:**
    - Adicione como **Secrets**: `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET`.
    - Adicione como variável normal: `OPEN_FINANCE_SANDBOX=false`.
    - Faça um novo deploy (**Retry deployment**).
-4. **Uso pelo usuário final & Limite de CPF:**
+4. **Uso pelo usuário final, Ciclo de Vida & Limite de CPF:**
    - O modal de conexão abre o widget **Pluggy Connect** (`pluggy-connect-sdk`) e oferece guia para o **Meu Pluggy** (`https://meu.pluggy.ai`).
+   - A Pluggy realiza atualização automática diária dos itens; evite sincronizações manuais em loop. Em estados `waiting_user_input` (MFA), `login_error` ou `outdated`, utilize a ação de reconexão/verificação passando o `itemId` no `connect-token`.
    - **Importante:** O plano pessoal/gratuito do Meu Pluggy possui limite regulatório/comercial de **até 5 conexões/contas por CPF** (exibido na UI).
 5. **Modo Sandbox (Apenas Homologação/Dev):**
-   - Para testar o fluxo sem credenciais reais em desenvolvimento local ou preview, defina `OPEN_FINANCE_SANDBOX=true`.
+   - Para testar o fluxo sem credenciais reais em desenvolvimento local ou preview, defina `OPEN_FINANCE_SANDBOX=true`. Em produção (`OPEN_FINANCE_SANDBOX=false`), conectores sandbox são bloqueados.
 
 ---
 

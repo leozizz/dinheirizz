@@ -15,6 +15,7 @@
    - Conferir evidências do **UX Reviewer** (screenshots Playwright mobile/desktop + gate Anti-Slop, quando houver UI);
    - Conferir relatório do **QA** (`pnpm test`, `pnpm build`, E2E Playwright, WCAG AA);
    - Garantir ausência de `any`, `function` tradicional, `!important`, `console.log` ou segredos hardcoded.
+   - Em demandas de Open Finance / Pluggy, exigir consulta ao MCP `pluggy-docs` e diagnóstico `pluggy-doctor` sem erros críticos (`❌`), utilizando as skills `pluggy-doctor`, `pluggy-integration` e `pluggy-open-finance`.
 
 ---
 

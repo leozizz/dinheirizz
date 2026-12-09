@@ -11,6 +11,7 @@
 2. **Banco de Dados & Migrations (Drizzle ORM + Supabase):** Modelar schemas e migrações em `drizzle/` seguindo boas práticas PostgreSQL (`supabase-postgres-best-practices`), índices adequados e políticas RLS estritas para isolamento multi-tenant / por usuário.
 3. **Validação & Serviços Externos:** Validar 100% dos payloads de entrada com `Zod` (`zod`), implementar envios transacionais via `Resend` (`resend`) e integrações de backend com tratamento explícito de erros (zero `catch` vazio).
 4. **TDD & Qualidade:** Seguir `specs/plan.{ID}.md` escrevendo testes em `api/tests/` (`vitest`) antes ou junto à implementação.
+5. **Open Finance (Pluggy):** Em alterações de Open Finance, consultar obrigatoriamente o **MCP `pluggy-docs`** (ou fallback `docs.pluggy.ai/llms.txt`) e executar revisão com **`pluggy-doctor`** antes de concluir a entrega, aplicando `pluggy-integration` e `pluggy-open-finance` (mantendo `pluggy-payments` apenas documentada para escopo futuro).
 
 ---
 

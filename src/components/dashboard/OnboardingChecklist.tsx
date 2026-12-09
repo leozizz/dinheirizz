@@ -26,9 +26,9 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-sm sm:text-base font-semibold text-foreground font-display">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground font-display">
             Primeiros passos na sua conta
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Configure o essencial em menos de 2 minutos para acompanhar seu saldo e metas.
           </p>

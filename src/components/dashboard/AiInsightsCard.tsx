@@ -91,9 +91,9 @@ export const AiInsightsCard: React.FC<AiInsightsCardProps> = ({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-foreground tracking-wide">
+              <h2 className="text-sm font-semibold text-foreground tracking-wide">
                 Consultor Dinheirizz
-              </h3>
+              </h2>
               {isDeterministicFallback && (
                 <span
                   data-testid="badge-fallback"
@@ -186,10 +186,10 @@ export const AiInsightsCard: React.FC<AiInsightsCardProps> = ({
         <div className="pt-3 border-t border-border space-y-3 mb-4 animate-fade-in">
           {insight.recommendations && insight.recommendations.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold text-foreground/80 mb-2 flex items-center gap-1.5">
+              <h3 className="text-xs font-semibold text-foreground/80 mb-2 flex items-center gap-1.5">
                 <Lightbulb className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                 Recomendações Práticas
-              </h4>
+              </h3>
               <ul className="space-y-2">
                 {insight.recommendations.map((rec, i) => (
                   <li
@@ -205,9 +205,9 @@ export const AiInsightsCard: React.FC<AiInsightsCardProps> = ({
 
           {insight.highlights && insight.highlights.length > 1 && (
             <div>
-              <h4 className="text-xs font-semibold text-foreground/80 mb-2">
+              <h3 className="text-xs font-semibold text-foreground/80 mb-2">
                 Outros Destaques
-              </h4>
+              </h3>
               <ul className="space-y-1.5">
                 {insight.highlights.slice(1).map((h, i) => (
                   <li key={i} className="text-xs text-emerald-700 dark:text-emerald-400/90 leading-relaxed flex items-center gap-1.5">

@@ -69,9 +69,9 @@ export const SubscriptionsWidget: React.FC<SubscriptionsWidgetProps> = ({
       >
         <Repeat className="w-6 h-6 text-primary mx-auto" />
         <div className="max-w-md mx-auto space-y-1">
-          <h3 className="text-sm sm:text-base font-bold text-foreground font-display">
+          <h2 className="text-sm sm:text-base font-bold text-foreground font-display">
             Nenhuma assinatura detectada
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Quando identificarmos cobranças recorrentes no seu histórico, elas aparecerão aqui com alertas de variação e projeção anual.
           </p>
@@ -94,9 +94,9 @@ export const SubscriptionsWidget: React.FC<SubscriptionsWidgetProps> = ({
           <Repeat className="w-4 h-4 text-primary flex-shrink-0" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-foreground truncate">
+              <h2 className="text-sm font-semibold text-foreground truncate">
                 Assinaturas & Recorrências
-              </h3>
+              </h2>
               {summary.alertsCount > 0 && (
                 <span
                   data-testid="subscriptions-alerts-badge"

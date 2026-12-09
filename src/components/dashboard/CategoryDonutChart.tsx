@@ -111,9 +111,9 @@ export const CategoryDonutChart = ({
         <div className="flex items-center gap-2">
           <PieChart className="w-4 h-4 text-primary flex-shrink-0" />
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-semibold text-foreground">
               Distribuição por Categoria
-            </h3>
+            </h2>
             <span className="text-[11px] text-muted-foreground">
               {activeMode === 'expense' ? 'Composição de despesas do mês' : 'Origem das receitas do mês'}
             </span>

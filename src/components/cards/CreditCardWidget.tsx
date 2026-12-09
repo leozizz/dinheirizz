@@ -105,9 +105,9 @@ export const CreditCardWidget = ({
         <div className="flex items-center gap-2.5">
           <CreditCardIcon className="w-4 h-4 text-primary flex-shrink-0" />
           <div>
-            <h3 className="text-sm font-semibold text-foreground tracking-tight">
+            <h2 className="text-sm font-semibold text-foreground tracking-tight">
               Cartões de Crédito
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               Limites, faturas e controle de fechamento
             </p>

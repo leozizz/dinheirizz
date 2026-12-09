@@ -83,9 +83,9 @@ export const FinancialCalendar = ({
             <CalendarIcon className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-foreground font-display">
+            <h2 className="text-base sm:text-lg font-bold text-foreground font-display">
               {formattedMonthYear}
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">Visão de vencimentos e saldo diário</p>
           </div>
         </div>

@@ -708,7 +708,14 @@ describe('Dashboard & QuickActions (TDD)', () => {
     const bentoGrid = screen.getByTestId('dashboard-bento-grid')
     expect(bentoGrid).toHaveClass('grid', 'grid-cols-1', 'lg:grid-cols-12')
 
-    expect(screen.getByTestId('bento-slot-hero')).toHaveClass('lg:col-span-7')
+    const verdictSlot = screen.getByTestId('bento-slot-verdict')
+    expect(verdictSlot).toHaveClass('lg:col-span-12')
+
+    const heroSlot = screen.getByTestId('bento-slot-hero')
+    expect(heroSlot).toHaveClass('lg:col-span-7')
+    expect(heroSlot.firstElementChild).not.toHaveClass('h-full')
+    expect(heroSlot.firstElementChild).not.toHaveClass('justify-between')
+
     expect(screen.getByTestId('bento-slot-overview')).toHaveClass('lg:col-span-5')
     expect(screen.getByTestId('bento-slot-forecast')).toHaveClass('lg:col-span-7')
     expect(screen.getByTestId('bento-slot-donut')).toHaveClass('lg:col-span-5')
@@ -748,7 +755,7 @@ describe('Dashboard & QuickActions (TDD)', () => {
     expect(handleAction).toHaveBeenCalledWith('income')
   })
 
-  it('deve aplicar degradação graciosa na Linha 3 do Bento Grid (lg:col-span-6 quando pareado, lg:col-span-12 quando isolado)', () => {
+  it('deve reequilibrar a grade inferior com Suas Contas (12 cols), pares 6/6 com fallback 12 cols e Consultor IA (12 cols)', () => {
     const mockAccountsList = [
       { id: 'acc-1', name: 'Nubank Principal', balance: 3500.0, type: 'checking' as const }
     ]
@@ -763,46 +770,127 @@ describe('Dashboard & QuickActions (TDD)', () => {
         accounts={mockAccountsList}
         onSelectAccount={vi.fn()}
         onNewAccount={vi.fn()}
+        creditCards={[]}
         budgets={[]}
         onOpenBudgetModal={vi.fn()}
+        goals={[]}
+        onOpenCreateGoal={vi.fn()}
+        subscriptions={[]}
       />
     )
 
-    expect(screen.getByTestId('bento-slot-accounts-cards')).toHaveClass('lg:col-span-6')
-    expect(screen.getByTestId('bento-slot-budgets-ai')).toHaveClass('lg:col-span-6')
+    expect(screen.getByTestId('bento-slot-accounts')).toHaveClass('lg:col-span-12')
+    expect(screen.getByTestId('bento-slot-cards')).toHaveClass('lg:col-span-6')
+    expect(screen.getByTestId('bento-slot-budget')).toHaveClass('lg:col-span-6')
+    expect(screen.getByTestId('bento-slot-goals')).toHaveClass('lg:col-span-6')
+    expect(screen.getByTestId('bento-slot-subscriptions')).toHaveClass('lg:col-span-6')
 
-    // Apenas Contas/Cartões presente
+    // Apenas Cartões presente (sem Orçamento) e apenas Metas presente (sem Assinaturas)
     rerender(
       <Dashboard
         totalBalance={3500}
         totalIncome={3500}
         totalExpense={0}
+        transactions={mockTransactions}
+        onActionClick={vi.fn()}
+        creditCards={[]}
+        goals={[]}
+        onOpenCreateGoal={vi.fn()}
+      />
+    )
+
+    expect(screen.queryByTestId('bento-slot-accounts')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bento-slot-cards')).toHaveClass('lg:col-span-12')
+    expect(screen.queryByTestId('bento-slot-budget')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bento-slot-goals')).toHaveClass('lg:col-span-12')
+    expect(screen.queryByTestId('bento-slot-subscriptions')).not.toBeInTheDocument()
+
+    // Apenas Orçamento e Assinaturas presentes
+    rerender(
+      <Dashboard
+        totalBalance={3500}
+        totalIncome={3500}
+        totalExpense={0}
+        transactions={mockTransactions}
+        onActionClick={vi.fn()}
+        budgets={[]}
+        onOpenBudgetModal={vi.fn()}
+        subscriptions={[]}
+      />
+    )
+
+    expect(screen.queryByTestId('bento-slot-cards')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bento-slot-budget')).toHaveClass('lg:col-span-12')
+    expect(screen.queryByTestId('bento-slot-goals')).not.toBeInTheDocument()
+    expect(screen.getByTestId('bento-slot-subscriptions')).toHaveClass('lg:col-span-12')
+  })
+
+  it('deve respeitar a hierarquia semântica estrita de headings (h2 -> h3, sem h4 órfão e sem h2 no valor numérico)', async () => {
+    const mockAccountsList = [
+      { id: 'acc-1', name: 'Nubank Principal', balance: 3500.0, type: 'checking' as const }
+    ]
+
+    const { container } = render(
+      <Dashboard
+        totalBalance={5000}
+        totalIncome={8000}
+        totalExpense={3000}
         transactions={mockTransactions}
         onActionClick={vi.fn()}
         accounts={mockAccountsList}
         onSelectAccount={vi.fn()}
         onNewAccount={vi.fn()}
-      />
-    )
-
-    expect(screen.getByTestId('bento-slot-accounts-cards')).toHaveClass('lg:col-span-12')
-    expect(screen.queryByTestId('bento-slot-budgets-ai')).not.toBeInTheDocument()
-
-    // Apenas Orçamentos/IA presente
-    rerender(
-      <Dashboard
-        totalBalance={3500}
-        totalIncome={3500}
-        totalExpense={0}
-        transactions={mockTransactions}
-        onActionClick={vi.fn()}
-        budgets={[]}
+        creditCards={[]}
+        budgets={[
+          {
+            id: 'b-1',
+            categoryId: 'cat-1',
+            categoryName: 'Alimentação',
+            categoryColor: '#7bc816',
+            monthlyLimit: 1000,
+            spent: 400,
+            remaining: 600,
+            percentageUsed: 40,
+            status: 'ok'
+          } as never
+        ]}
         onOpenBudgetModal={vi.fn()}
+        goals={[]}
+        onOpenCreateGoal={vi.fn()}
+        subscriptions={[]}
+        insight={{
+          id: 'ins-1',
+          score: 85,
+          summary: 'Saldo positivo no mês.',
+          recommendations: ['Manter reserva de emergência'],
+          highlights: ['Receitas acima da média', 'Despesas sob controle'],
+          created_at: new Date().toISOString()
+        } as never}
       />
     )
 
-    expect(screen.queryByTestId('bento-slot-accounts-cards')).not.toBeInTheDocument()
-    expect(screen.getByTestId('bento-slot-budgets-ai')).toHaveClass('lg:col-span-12')
+    fireEvent.click(screen.getByRole('button', { name: /Ver recomendações completas/i }))
+
+    const balanceEl = screen.getByTestId('main-balance-value')
+    expect(balanceEl.tagName).not.toBe('H2')
+    expect(['P', 'SPAN']).toContain(balanceEl.tagName)
+
+    expect(screen.getByRole('heading', { level: 2, name: /Saldo total disponível/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Visão Geral/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Ações Rápidas/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Movimentações/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Suas Contas/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Cartões de Crédito/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Orçamento Mensal/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Consultor Dinheirizz/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Distribuição por Categoria/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Previsão de Saldo & Fluxo de Caixa/i })).toBeInTheDocument()
+
+    expect(screen.getByRole('heading', { level: 3, name: /Últimas Movimentações/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: /Recomendações Práticas/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: /Outros Destaques/i })).toBeInTheDocument()
+
+    expect(container.querySelectorAll('h4, h5, h6').length).toBe(0)
   })
 
   it('deve eliminar Card-ception, caixas atrás de ícones e pills decorativos no Saldo Total, Visão Geral e Movimentações (GH-#108)', () => {

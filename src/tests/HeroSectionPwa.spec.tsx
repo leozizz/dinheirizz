@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
-import { HeroSection } from '../components/landing/HeroSection'
+import { LandingHeader } from '../components/landing/LandingHeader'
 import type { BeforeInstallPromptEvent } from '../hooks/usePwaInstall'
 
 vi.mock('sonner', () => ({
@@ -50,7 +50,7 @@ const createBeforeInstallPromptEvent = (
   return event
 }
 
-describe('HeroSection PWA Install Integration', () => {
+describe('LandingHeader PWA Install Integration', () => {
   const originalUserAgent = navigator.userAgent
   const originalPlatform = navigator.platform
   const originalMaxTouchPoints = navigator.maxTouchPoints
@@ -125,7 +125,7 @@ describe('HeroSection PWA Install Integration', () => {
         }),
     )
 
-    render(<HeroSection onGoToLogin={vi.fn()} onExploreDemo={vi.fn()} />)
+    render(<LandingHeader onGoToLogin={vi.fn()} />)
 
     act(() => {
       window.dispatchEvent(promptEvent)
@@ -151,7 +151,7 @@ describe('HeroSection PWA Install Integration', () => {
 
   it('deve exibir toast.info quando o usuário cancelar o prompt nativo', async () => {
     const promptEvent = createBeforeInstallPromptEvent('dismissed')
-    render(<HeroSection onGoToLogin={vi.fn()} />)
+    render(<LandingHeader onGoToLogin={vi.fn()} />)
 
     act(() => {
       window.dispatchEvent(promptEvent)
@@ -175,7 +175,7 @@ describe('HeroSection PWA Install Integration', () => {
       standalone: false,
     })
 
-    render(<HeroSection onGoToLogin={vi.fn()} />)
+    render(<LandingHeader onGoToLogin={vi.fn()} />)
 
     fireEvent.click(screen.getByTestId('welcome-pwa-btn'))
 
@@ -218,7 +218,7 @@ describe('HeroSection PWA Install Integration', () => {
       dispatchEvent: vi.fn(),
     }))
 
-    render(<HeroSection onGoToLogin={vi.fn()} />)
+    render(<LandingHeader onGoToLogin={vi.fn()} />)
 
     const pwaBtn = screen.getByTestId('welcome-pwa-btn')
     expect(pwaBtn).toBeDisabled()
@@ -232,7 +232,7 @@ describe('HeroSection PWA Install Integration', () => {
       standalone: false,
     })
 
-    render(<HeroSection onGoToLogin={vi.fn()} />)
+    render(<LandingHeader onGoToLogin={vi.fn()} />)
 
     await act(async () => {
       fireEvent.click(screen.getByTestId('welcome-pwa-btn'))

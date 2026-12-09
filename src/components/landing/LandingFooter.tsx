@@ -1,5 +1,5 @@
 import React from 'react'
-import { Wallet, Github, ExternalLink, Heart } from 'lucide-react'
+import { Wallet, Github, ExternalLink } from 'lucide-react'
 
 export interface LandingFooterProps {
   onGoToLogin?: () => void
@@ -26,11 +26,10 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onGoToLogin }) => 
             {/* System Status Indicator */}
             <div
               data-testid="landing-system-status"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-400"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/40 border border-border text-xs font-medium text-foreground"
             >
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
               </span>
               <span>Todos os sistemas operacionais (Cloudflare & Supabase)</span>
             </div>
@@ -121,10 +120,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onGoToLogin }) => 
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <span>© 2026 Dinheirizz. Desenvolvido com</span>
-            <Heart className="w-3.5 h-3.5 text-destructive inline fill-destructive" />
-            <span>e transparência.</span>
+          <div>
+            <span>© 2026 Dinheirizz — Gestão financeira pessoal e empresarial</span>
           </div>
 
           <div className="flex items-center gap-3">

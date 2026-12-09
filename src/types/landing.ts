@@ -4,7 +4,6 @@ export interface ShowcaseFeature {
   id: ShowcaseTabId
   title: string
   subtitle: string
-  badge: string
   description: string
   highlights: string[]
   iconName: string

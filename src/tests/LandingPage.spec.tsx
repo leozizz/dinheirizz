@@ -11,33 +11,57 @@ describe('Landing Page Institucional (WelcomeScreen & Submódulos)', () => {
     render(<WelcomeScreen onGoToLogin={handleLogin} onExploreDemo={handleDemo} />)
 
     // Header institucional
+    const header = screen.getByRole('banner')
     expect(screen.getByTestId('welcome-header-login-btn')).toBeInTheDocument()
+    expect(within(header).getByTestId('welcome-pwa-btn')).toBeInTheDocument()
+    expect(within(header).queryByText('v2.0')).not.toBeInTheDocument()
     expect(screen.getAllByText('Dinheirizz').length).toBeGreaterThanOrEqual(1)
 
     // Hero Section
-    expect(screen.getByRole('heading', { name: /controle financeiro inteligente/i })).toBeInTheDocument()
+    const heroHeading = screen.getByRole('heading', {
+      level: 1,
+      name: /controle financeiro pessoal e empresarial sem ruído/i,
+    })
+    expect(heroHeading).toBeInTheDocument()
+    expect(heroHeading.className).not.toMatch(/font-extrabold/)
+    expect(heroHeading.className).toMatch(/(font-medium|font-semibold)/)
+    expect(heroHeading.textContent?.trim().endsWith('.')).toBe(false)
+
     expect(screen.getByTestId('welcome-login-btn')).toBeInTheDocument()
     expect(screen.getByTestId('welcome-demo-btn')).toBeInTheDocument()
-    expect(screen.getByTestId('welcome-pwa-btn')).toBeInTheDocument()
+    expect(screen.queryByText(/Dinheirizz 2\.0 PWA/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/painel\.dinheirizz\.app/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Insight Assistido por IA/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/\+18,4%/)).not.toBeInTheDocument()
 
     // Showcase de Recursos
-    expect(screen.getByTestId('landing-showcase')).toBeInTheDocument()
+    const showcase = screen.getByTestId('landing-showcase')
+    expect(showcase).toBeInTheDocument()
+    expect(within(showcase).queryByText(/Experiência Dinheirizz 2\.0/i)).not.toBeInTheDocument()
+    expect(within(showcase).queryByText(/Visão Tática 360°/i)).not.toBeInTheDocument()
+    expect(within(showcase).queryByText(/Soberania & Privacidade/i)).not.toBeInTheDocument()
+    expect(within(showcase).queryByText(/Diagnósticos Proativos/i)).not.toBeInTheDocument()
+    expect(within(showcase).queryByText(/Disciplina Financeira/i)).not.toBeInTheDocument()
     expect(screen.getByTestId('landing-tab-dashboard')).toBeInTheDocument()
     expect(screen.getByTestId('landing-tab-pix')).toBeInTheDocument()
     expect(screen.getByTestId('landing-tab-ai')).toBeInTheDocument()
     expect(screen.getByTestId('landing-tab-transactions')).toBeInTheDocument()
 
     // Seção de Tecnologia e Segurança
-    expect(screen.getByTestId('landing-security')).toBeInTheDocument()
+    const security = screen.getByTestId('landing-security')
+    expect(security).toBeInTheDocument()
+    expect(within(security).queryByText(/Engenharia & Soberania de Dados/i)).not.toBeInTheDocument()
     expect(screen.getByText(/Supabase Cloud/i)).toBeInTheDocument()
     expect(screen.getByText(/Cloudflare Pages & Edge/i)).toBeInTheDocument()
     expect(screen.getByText(/Criptografia em Repouso/i)).toBeInTheDocument()
     expect(screen.getByText(/PWA Nativo/i)).toBeInTheDocument()
 
     // Rodapé Institucional
-    expect(screen.getByTestId('landing-footer')).toBeInTheDocument()
+    const footer = screen.getByTestId('landing-footer')
+    expect(footer).toBeInTheDocument()
+    expect(within(footer).queryByText(/Desenvolvido com/i)).not.toBeInTheDocument()
+    expect(footer.textContent).not.toContain('❤️')
     expect(screen.getByTestId('landing-system-status')).toBeInTheDocument()
-    expect(screen.getByText(/v2\.0\.0/i)).toBeInTheDocument()
   })
 
   it('deve disparar os callbacks onGoToLogin e onExploreDemo nos botões correspondentes', () => {

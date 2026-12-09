@@ -76,12 +76,12 @@ describe('CategoryDonutChart Component (TDD)', () => {
     expect(screen.getByText('Alimentação')).toBeInTheDocument()
     expect(screen.getByText('Serviços')).toBeInTheDocument()
 
-    // 1500 / 3000 = 50.0%
-    expect(screen.getByText(/50\.0%/)).toBeInTheDocument()
-    // 1000 / 3000 = 33.3%
-    expect(screen.getByText(/33\.3%/)).toBeInTheDocument()
-    // 500 / 3000 = 16.7%
-    expect(screen.getByText(/16\.7%/)).toBeInTheDocument()
+    // 1500 / 3000 = 50,0%
+    expect(screen.getByText(/50,0%/)).toBeInTheDocument()
+    // 1000 / 3000 = 33,3%
+    expect(screen.getByText(/33,3%/)).toBeInTheDocument()
+    // 500 / 3000 = 16,7%
+    expect(screen.getByText(/16,7%/)).toBeInTheDocument()
   })
 
   it('deve alternar para receitas ao clicar no botão de receitas ou nas bolinhas de slide', () => {
@@ -94,8 +94,8 @@ describe('CategoryDonutChart Component (TDD)', () => {
     expect(screen.getByTestId('donut-center-total')).toHaveTextContent('R$ 10.000,00')
     expect(screen.getByText('Salário')).toBeInTheDocument()
     expect(screen.getByText('Freelance')).toBeInTheDocument()
-    expect(screen.getByText(/80\.0%/)).toBeInTheDocument()
-    expect(screen.getByText(/20\.0%/)).toBeInTheDocument()
+    expect(screen.getByText(/80,0%/)).toBeInTheDocument()
+    expect(screen.getByText(/20,0%/)).toBeInTheDocument()
   })
 
   it('deve exibir estado vazio elegante quando não há despesas ou receitas', () => {

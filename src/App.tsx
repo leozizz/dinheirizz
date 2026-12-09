@@ -1149,10 +1149,7 @@ const MainApp = () => {
 
     return (
       <>
-        <div className="relative min-h-dvh bg-[var(--background)] text-foreground overflow-x-hidden pb-20 pt-safe-top pb-safe-bottom no-print">
-      {/* Background Orbs */}
-      <div className="fixed -top-24 -left-24 w-96 h-96 rounded-full gradient-orb-primary pointer-events-none opacity-40" />
-      <div className="fixed top-1/3 -right-24 w-96 h-96 rounded-full gradient-orb-accent pointer-events-none opacity-25" />
+        <div className="relative min-h-dvh bg-[var(--background)] text-foreground overflow-x-hidden pb-24 sm:pb-24 pt-safe-top pb-safe-bottom no-print">
 
       {/* Top Bar with Floating Capsule and Safe Area Support */}
       <header className="sticky top-0 z-30 pt-3 sm:pt-5 pb-2 px-2.5 sm:px-6 transition-all">
@@ -1239,10 +1236,10 @@ const MainApp = () => {
               data-testid="header-command-palette-btn"
               aria-label="Abrir barra de comandos e lançamento rápido"
               title="Command Bar (⌘K / Ctrl+K)"
-              className="hidden sm:flex min-h-[40px] sm:px-3 rounded-xl glass-card-interactive items-center justify-center gap-2 text-muted-foreground hover:text-foreground border border-border cursor-pointer active:scale-95 transition-all"
+              className="hidden sm:flex min-h-11 sm:px-3 rounded-xl glass-card-interactive items-center justify-center gap-2 text-muted-foreground hover:text-foreground border border-border cursor-pointer active:scale-95 transition-all"
             >
               <Search className="w-4 h-4" />
-              <span className="text-xs font-medium">Buscar...</span>
+              <span className="text-xs font-medium">Buscar</span>
               <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded bg-muted text-muted-foreground border border-border">
                 ⌘K
               </kbd>
@@ -1255,7 +1252,7 @@ const MainApp = () => {
               data-testid="header-theme-toggle-btn"
               aria-label="Alternar tema visual"
               title={resolvedTheme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-              className="hidden sm:flex w-10 h-10 min-w-[40px] min-h-[40px] rounded-full glass-card-interactive items-center justify-center text-muted-foreground hover:text-foreground border border-border cursor-pointer active:scale-95 transition-all"
+              className="hidden sm:flex w-11 h-11 min-w-11 min-h-11 rounded-full glass-card-interactive items-center justify-center text-muted-foreground hover:text-foreground border border-border cursor-pointer active:scale-95 transition-all"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -1269,7 +1266,7 @@ const MainApp = () => {
               onClick={() => setIsProfileModalOpen(true)}
               data-testid="header-notifications-btn"
               aria-label="Notificações"
-              className="hidden sm:flex w-10 h-10 min-w-[40px] min-h-[40px] rounded-full glass-card-interactive items-center justify-center text-muted-foreground hover:text-foreground border border-border cursor-pointer"
+              className="hidden sm:flex w-11 h-11 min-w-11 min-h-11 rounded-full glass-card-interactive items-center justify-center text-muted-foreground hover:text-foreground border border-border cursor-pointer"
             >
               <Bell className="w-4 h-4" />
             </button>

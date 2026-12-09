@@ -448,7 +448,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const hasRightRow3 = hasBudgetsWidget || hasGoalsWidget || hasSubscriptionsWidget || hasAiWidget
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-5 animate-fade-in pb-12">
+    <div className="w-full max-w-7xl mx-auto space-y-5 animate-fade-in pb-24">
       {/* Banner de Notificações Pró-Ativas Web Push */}
       <PushNotificationBanner />
 
@@ -836,7 +836,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   type="button"
                   data-testid="dashboard-import-btn"
                   onClick={onImportStatement}
-                  className="px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer"
+                  className="min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer"
                 >
                   <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Importar Extrato</span>
@@ -847,7 +847,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   type="button"
                   data-testid="dashboard-export-report-btn"
                   onClick={onExportReport}
-                  className="px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer"
+                  className="min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-primary" />
                   <span>Exportar Relatório</span>
@@ -859,7 +859,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 type="button"
                 data-testid="view-feed-btn"
                 onClick={() => handleViewModeChange('feed')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'feed'
                     ? 'bg-background text-foreground shadow-sm font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -872,7 +872,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 type="button"
                 data-testid="view-calendar-btn"
                 onClick={() => handleViewModeChange('calendar')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'calendar'
                     ? 'bg-primary/20 text-primary border border-primary/30 shadow-sm font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -912,7 +912,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               type="button"
               data-testid="filter-all-btn"
               onClick={() => handleStatusChange('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeStatusFilter === 'all'
                   ? 'bg-background text-foreground shadow-sm font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -924,7 +924,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               type="button"
               data-testid="filter-completed-btn"
               onClick={() => handleStatusChange('completed')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeStatusFilter === 'completed'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-sm font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -936,7 +936,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               type="button"
               data-testid="filter-pending-btn"
               onClick={() => handleStatusChange('pending')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeStatusFilter === 'pending'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -948,7 +948,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               type="button"
               data-testid="filter-future-btn"
               onClick={() => handleStatusChange('future')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeStatusFilter === 'future'
                   ? 'bg-primary/20 text-primary border border-primary/30 shadow-sm font-semibold'
                   : 'text-muted-foreground hover:text-foreground'

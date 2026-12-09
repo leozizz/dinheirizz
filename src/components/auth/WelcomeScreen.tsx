@@ -12,12 +12,7 @@ export interface WelcomeScreenProps {
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGoToLogin, onExploreDemo }) => {
   return (
-    <div className="min-h-dvh bg-background text-foreground relative overflow-x-hidden selection:bg-primary/20 selection:text-primary">
-      {/* Dynamic Background Glows */}
-      <div className="fixed -top-32 -left-32 w-[32rem] h-[32rem] gradient-orb-primary opacity-30 pointer-events-none rounded-full" />
-      <div className="fixed top-1/2 -right-32 w-[36rem] h-[36rem] gradient-orb-accent opacity-25 pointer-events-none rounded-full" />
-      <div className="fixed -bottom-32 left-1/3 w-[30rem] h-[30rem] gradient-orb-primary opacity-20 pointer-events-none rounded-full" />
-
+    <div className="min-h-dvh bg-background text-foreground relative overflow-x-hidden selection:bg-primary/20 selection:text-primary pb-20 sm:pb-24">
       {/* Main Landing Sections */}
       <LandingHeader onGoToLogin={onGoToLogin} />
 

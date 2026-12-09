@@ -187,7 +187,7 @@ export const FinancialCalendar = ({
                   {day.isHoliday && (
                     <span
                       title={`Feriado: ${day.holidayName || 'Feriado Nacional'}`}
-                      className="w-1.5 h-1.5 rounded-full bg-amber-400 sm:hidden shadow-[0_0_8px_rgba(251,191,36,0.8)]"
+                      className="w-1.5 h-1.5 rounded-full bg-amber-400 sm:hidden"
                     />
                   )}
 
@@ -197,13 +197,13 @@ export const FinancialCalendar = ({
                       {hasIncome && (
                         <span
                           title={`Receitas: +${formatBRL(day.totalIncome)}`}
-                          className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                          className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400"
                         />
                       )}
                       {hasExpense && (
                         <span
                           title={`Despesas: -${formatBRL(day.totalExpense)}`}
-                          className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]"
+                          className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-400"
                         />
                       )}
                     </div>

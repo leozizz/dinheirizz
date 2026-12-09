@@ -124,9 +124,6 @@ export const LoginScreen = () => {
   return (
     <div className="relative min-h-dvh flex items-center justify-center p-4 sm:p-6 py-8 sm:py-12 overflow-y-auto bg-background text-foreground">
       <Toaster richColors theme="dark" position="top-right" />
-      {/* Dynamic Background Glows */}
-      <div className="fixed -top-24 -left-24 w-96 h-96 rounded-full gradient-orb-primary opacity-40 pointer-events-none" />
-      <div className="fixed -bottom-24 -right-24 w-96 h-96 rounded-full gradient-orb-accent opacity-35 pointer-events-none" />
 
       {/* Main Glassmorphism Card */}
       <div className="relative z-10 w-full max-w-md glass-card p-6 sm:p-8 md:p-9 border border-border shadow-2xl backdrop-blur-xl animate-fade-in my-auto">

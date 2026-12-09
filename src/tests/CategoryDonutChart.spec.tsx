@@ -104,4 +104,23 @@ describe('CategoryDonutChart Component (TDD)', () => {
     expect(screen.getByText('Sem lançamentos no período')).toBeInTheDocument()
     expect(screen.getByTestId('donut-center-total')).toHaveTextContent('R$ 0,00')
   })
+
+  it('deve renderizar legenda com divisores hairline sem sub-cards, sem caixa de ícone e sem pills nos percentuais', () => {
+    const { container } = render(<CategoryDonutChart transactions={allTransactions} />)
+
+    const legendList = screen.getByTestId('donut-legend-list')
+    expect(legendList.className).toContain('divide-y')
+    expect(legendList.className).toContain('divide-border/60')
+
+    const moradiaItem = screen.getByTestId('donut-legend-item-Moradia')
+    expect(moradiaItem.className).not.toContain('rounded-xl')
+    expect(moradiaItem.className).not.toContain('border')
+
+    const percentageText = screen.getByText(/50,0%/)
+    expect(percentageText.className).toContain('tabular-nums')
+    expect(percentageText.className).not.toContain('rounded-full')
+    expect(percentageText.className).not.toContain('border')
+
+    expect(container.querySelector('.w-8.h-8.rounded-xl.bg-muted.border')).toBeNull()
+  })
 })

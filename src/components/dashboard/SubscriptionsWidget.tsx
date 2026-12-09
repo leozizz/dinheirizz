@@ -202,7 +202,7 @@ export const SubscriptionsWidget: React.FC<SubscriptionsWidgetProps> = ({
                     className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-xs font-medium text-emerald-700 dark:text-emerald-300"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                    <span className="hidden sm:inline">Confirmada</span>
+                    <span>Confirmada</span>
                   </span>
                 ) : (
                   <button

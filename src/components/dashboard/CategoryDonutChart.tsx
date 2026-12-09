@@ -109,9 +109,7 @@ export const CategoryDonutChart = ({
       {/* Cabeçalho com Título e Toggle Deslizante */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-muted border border-border flex items-center justify-center text-primary">
-            <PieChart className="w-4 h-4" />
-          </div>
+          <PieChart className="w-4 h-4 text-primary flex-shrink-0" />
           <div>
             <h3 className="text-sm font-semibold text-foreground">
               Distribuição por Categoria
@@ -259,28 +257,31 @@ export const CategoryDonutChart = ({
           </div>
 
           {/* Legenda Completa com Cores, Porcentagens e Valores */}
-          <div className="w-full flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
+          <div
+            data-testid="donut-legend-list"
+            className="w-full divide-y divide-border/60 border-t border-border/60 max-h-56 overflow-y-auto pr-1"
+          >
             {slices.map((slice) => {
               const isHovered = hoveredCategory === slice.name
 
               return (
                 <div
                   key={slice.name}
+                  data-testid={`donut-legend-item-${slice.name}`}
                   onMouseEnter={() => setHoveredCategory(slice.name)}
                   onMouseLeave={() => setHoveredCategory(null)}
-                  className={`flex items-center justify-between p-2 rounded-xl border transition-all cursor-pointer ${
+                  className={`flex items-center justify-between gap-2 py-2.5 px-1.5 transition-colors cursor-pointer ${
                     isHovered
-                      ? 'bg-muted/70 border-border translate-x-1'
-                      : 'bg-muted/30 border-border hover:bg-muted/50'
+                      ? 'bg-muted/40'
+                      : 'hover:bg-muted/30'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="w-3 h-3 rounded-full flex-shrink-0 transition-transform"
+                      className="w-1.5 h-1.5 rounded-full flex-shrink-0 transition-transform"
                       style={{
                         backgroundColor: slice.color,
-                        boxShadow: isHovered ? `0 0 10px ${slice.color}` : 'none',
-                        transform: isHovered ? 'scale(1.2)' : 'scale(1)'
+                        transform: isHovered ? 'scale(1.25)' : 'scale(1)'
                       }}
                     />
                     <span className="text-xs text-foreground font-medium truncate">
@@ -289,14 +290,7 @@ export const CategoryDonutChart = ({
                   </div>
 
                   <div className="flex items-center gap-3 flex-shrink-0">
-                    <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full border tabular-nums"
-                      style={{
-                        backgroundColor: `${slice.color}15`,
-                        borderColor: `${slice.color}35`,
-                        color: slice.color
-                      }}
-                    >
+                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
                       {formatPercentage(slice.percentage)}
                     </span>
                     <span className="text-xs font-semibold text-foreground tabular-nums">
